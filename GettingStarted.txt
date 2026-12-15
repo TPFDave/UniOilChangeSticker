@@ -1,0 +1,35 @@
+Shop Assistant Sticker Utility
+==============================
+
+Getting started
+
+1. Extract the ZIP and open ShopAssistantStickerUtility.exe.
+2. Settings opens on your first visit. Select the printer, label size and
+   orientation for your roll. Install the Windows printer driver first if
+   the printer is missing.
+3. Scroll down to enter your shop details, add a logo and choose service
+   intervals. Drag fields in the oil sticker preview to adjust the layout.
+4. Use Stores... to add parts suppliers. Enter names as they should print.
+5. Click Save settings. The app opens on Print the next time you start it.
+
+Printing
+
+Oil change    Enter the mileage, select a package and press Enter.
+Key tag       Enter the RO number and press Enter. Fold the sticker in half.
+Parts         Click Return, Core or Warranty for a generic label.
+              Hover over a button and click a store for a store label.
+
+Each click sends one label directly to the selected printer.
+
+Printer defaults
+
+Key tags and generic parts stickers use the oil sticker printer and roll
+until you change them. Store labels follow their generic parts button.
+To use a different printer or roll, select a label under Sticker defaults,
+uncheck the shared printer option, choose the new settings and save.
+
+The mouse wheel scrolls the settings page. Use clicks or the keyboard to
+change dropdowns and dimensions.
+
+Your setup is saved separately for each Windows user in
+%LOCALAPPDATA%\ShopAssistantStickerUtility\settings.xml.
