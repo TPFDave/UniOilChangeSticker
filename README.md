@@ -4,7 +4,7 @@ A standalone Windows program that prints oil change reminder stickers on a label
 
 ## Download
 
-- **`OilSticker.exe`**: the newest version (December 15, 2026). This version adds parts store labels (Settings → Stores). Download it and double-click to run.
+- **`OilSticker.exe`**: the newest version (December 15, 2026). This version adds parts store labels and key tags. Download it and double-click to run.
 - **`UniOilChangeSticker-v.1.0.0.zip`**: the original 1.0.0 release from December 1, 2026, including its source code and `build.cmd`.
 
 ## Using it
