@@ -8,5 +8,8 @@ public enum StickerField
 	Mileage,
 	Address,
 	Phone,
-	Notes
+	Notes,
+	ReviewHeading,
+	QrCode,
+	ReviewText
 }

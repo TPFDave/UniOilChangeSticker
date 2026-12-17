@@ -20,6 +20,11 @@ internal class StickerPreview : Control
 
 	internal long? Due;
 
+	// Set on the layout editor while it edits the review sticker.
+	internal bool Review;
+
+	protected PrintProfile Profile => (job == null) ? settings : job.Profile;
+
 	internal StickerPaper Geometry => paper;
 
 	internal bool PaperReady { get; private set; }
@@ -51,7 +56,7 @@ internal class StickerPreview : Control
 
 	internal virtual void SetSticker(AppSettings value, StickerPaper geometry, bool paperReady)
 	{
-		SetJob(new LabelJob(value, Due), geometry, paperReady);
+		SetJob(new LabelJob(value, Due, Review), geometry, paperReady);
 	}
 
 	internal void SetJob(LabelJob value, StickerPaper geometry, bool paperReady)

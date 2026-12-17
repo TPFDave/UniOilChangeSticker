@@ -14,6 +14,10 @@ internal sealed class LabelJob
 
 	internal readonly long? Due;
 
+	internal readonly bool IsReview;
+
+	internal int Copies = 1;
+
 	internal string Title
 	{
 		get
@@ -26,14 +30,20 @@ internal sealed class LabelJob
 				}
 				return "Key tag";
 			}
+			if (IsReview)
+			{
+				return "Review sticker";
+			}
 			return "Oil change sticker";
 		}
 	}
 
-	internal LabelJob(AppSettings oil, long? due)
+	internal LabelJob(AppSettings oil, long? due, bool review = false)
 	{
-		Profile = (Oil = oil);
+		Oil = oil;
+		Profile = review ? (oil.Review ?? oil) : oil;
 		Due = due;
+		IsReview = review;
 	}
 
 	internal LabelJob(PrintProfile profile, string text, bool keyTag = false)
@@ -47,7 +57,7 @@ internal sealed class LabelJob
 	{
 		if (Oil != null)
 		{
-			Sticker.Draw(graphics, new RectangleF(origin, paper.Printable.Size), Oil, logo, Due);
+			Sticker.Draw(graphics, new RectangleF(origin, paper.Printable.Size), Oil, logo, Due, IsReview);
 		}
 		else
 		{

@@ -19,7 +19,22 @@ Key tag       Enter the RO number and press Enter. Fold the sticker in half.
 Parts         Click Return, Core or Warranty for a generic label.
               Hover over a button and click a store for a store label.
 
-Each click sends one label directly to the selected printer.
+Review        Click Print review sticker. Set Copies to print a stack.
+              Add your Google review link first in Settings: choose
+              Review sticker under Sticker defaults. You can change the
+              heading and text and drag fields to rearrange them.
+
+Each click sends one label directly to the selected printer (Review
+stickers print as many as Copies says).
+
+From ShopAssistant
+
+If you ran SetUpStickerPrinter from ShopAssistant's Tools page, buttons
+in ShopAssistant open this program ready to print: Oil sticker and Key
+tag on a board card, and Send shop details on the Tools page (shop name,
+address, phone, logo and Google review link; you confirm before anything
+changes). Only one window opens; later clicks reuse it. The program
+still works on its own without ShopAssistant.
 
 Printer defaults
 

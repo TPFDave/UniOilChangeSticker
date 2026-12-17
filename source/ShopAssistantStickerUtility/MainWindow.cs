@@ -1,5 +1,8 @@
 using System;
 using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -60,6 +63,19 @@ internal sealed class MainWindow : Form
 	};
 
 	private readonly Label partsHint = Theme.Label("", 9);
+
+	private readonly Button printReview = Theme.Button("Print review sticker");
+
+	private readonly NumericUpDown reviewCopies = new NumericUpDown
+	{
+		Minimum = 1m,
+		Maximum = 100m,
+		Value = 1m,
+		Width = 62,
+		AccessibleName = "Number of review stickers"
+	};
+
+	private readonly Label reviewHint = Theme.Label("", 9);
 
 	private readonly Label previewTitle = Theme.Label("Sticker preview", 12, bold: true);
 
@@ -343,6 +359,7 @@ internal sealed class MainWindow : Form
 		}
 		editor.Controls.Add(parts);
 		editor.Controls.Add(stores);
+		BuildReview(editor);
 		inputs.MouseMove += delegate
 		{
 			LeaveParts();
@@ -367,6 +384,68 @@ internal sealed class MainWindow : Form
 		{
 			LeaveParts();
 		};
+	}
+
+	private void BuildReview(FlowLayoutPanel editor)
+	{
+		Label label = Theme.Label("Review sticker", 10, bold: true);
+		label.Margin = new Padding(0, 17, 0, 3);
+		editor.Controls.Add(label);
+		reviewHint.ForeColor = Theme.Muted;
+		reviewHint.Margin = new Padding(0, 0, 0, 7);
+		editor.Controls.Add(reviewHint);
+		FlowLayoutPanel row = new FlowLayoutPanel
+		{
+			AutoSize = true,
+			WrapContents = false,
+			Margin = Padding.Empty
+		};
+		printReview.Width = 180;
+		printReview.Margin = new Padding(0, 0, 8, 0);
+		Label times = Theme.Label("Copies", 9, bold: true);
+		times.Margin = new Padding(0, 9, 6, 0);
+		reviewCopies.Font = new Font(Theme.FontName, 12f);
+		reviewCopies.Margin = new Padding(0, 2, 0, 0);
+		row.Controls.AddRange(new Control[3] { printReview, times, reviewCopies });
+		editor.Controls.Add(row);
+		EventHandler show = delegate
+		{
+			ShowReview();
+		};
+		printReview.MouseEnter += show;
+		printReview.Enter += show;
+		reviewCopies.Enter += show;
+		label.MouseEnter += delegate
+		{
+			LeaveParts();
+		};
+		printReview.Click += async delegate
+		{
+			ShowReview();
+			if (string.IsNullOrWhiteSpace(settings.ReviewUrl))
+			{
+				SetStatus("Add your Google review link in Settings, under Sticker defaults > Review sticker.", error: true);
+				return;
+			}
+			LabelJob job = ReviewJob();
+			job.Copies = (int)reviewCopies.Value;
+			await Submit(job, null);
+		};
+	}
+
+	private LabelJob ReviewJob()
+	{
+		return new LabelJob(settings, null, review: true);
+	}
+
+	private void ShowReview()
+	{
+		if (!printing)
+		{
+			CloseStores();
+			base.AcceptButton = printReview;
+			Display(ReviewJob());
+		}
 	}
 
 	private void LeaveParts()
@@ -540,6 +619,7 @@ internal sealed class MainWindow : Form
 		}
 		packages[settings.DefaultPackage].Checked = true;
 		partsHint.Text = ((settings.Stores.Length == 0) ? "Click to print. Add stores in Settings." : "Click for generic or hover to choose a store.");
+		reviewHint.Text = string.IsNullOrWhiteSpace(settings.ReviewUrl) ? "Add your Google review link in Settings first." : "A QR code that opens your Google review page.";
 		displayed = null;
 		UpdateDue();
 	}
@@ -549,7 +629,7 @@ internal sealed class MainWindow : Form
 		PrintProfile profile = job.Profile;
 		bool flag = displayed != null && displayed.Profile == profile;
 		displayed = job;
-		previewTitle.Text = ((job.Oil != null) ? "Sticker preview" : job.Title);
+		previewTitle.Text = ((job.Oil != null && !job.IsReview) ? "Sticker preview" : job.Title);
 		if (flag)
 		{
 			preview.SetJob(job, preview.Geometry, preview.PaperReady);
@@ -632,7 +712,7 @@ internal sealed class MainWindow : Form
 		bool flag2 = (printTab.Enabled = false);
 		bool enabled = (button.Enabled = flag2);
 		panel.Enabled = enabled;
-		SetStatus("Sending " + job.Title + " to the printer...");
+		SetStatus("Sending " + ((job.Copies > 1) ? (job.Copies + " " + job.Title + "s") : job.Title) + " to the printer...");
 		try
 		{
 			int num = default(int);
@@ -659,6 +739,228 @@ internal sealed class MainWindow : Form
 			{
 				input.Focus();
 				input.SelectAll();
+			}
+		}
+	}
+
+	// Handles a tpfsticker:// link from ShopAssistant. The window may already be open.
+	internal void OpenLink(string text, bool bringToFront)
+	{
+		if (bringToFront)
+		{
+			if (base.WindowState == FormWindowState.Minimized)
+			{
+				base.WindowState = FormWindowState.Normal;
+			}
+			Show();
+			Activate();
+		}
+		StickerLink link = StickerLink.Parse(text);
+		if (link == null || link.Action == "open")
+		{
+			return;
+		}
+		if (printing)
+		{
+			SetStatus("Still printing. Click the link in ShopAssistant again in a moment.", error: true);
+			return;
+		}
+		switch (link.Action)
+		{
+		case "oil":
+			LinkOil(link);
+			break;
+		case "keytag":
+			LinkKeyTag(link);
+			break;
+		case "review":
+			ShowPrint();
+			printReview.Focus();
+			ShowReview();
+			break;
+		case "shop":
+			LinkShop(link);
+			break;
+		default:
+			ShowPrint();
+			SetStatus("This link needs a newer Sticker Utility. Download it again from ShopAssistant's Tools page.", error: true);
+			break;
+		}
+	}
+
+	private void LinkOil(StickerLink link)
+	{
+		ShowPrint();
+		string vehicle = link.Text("vehicle", 80);
+		string number = link.Text("ro", 20);
+		if (number != null)
+		{
+			ro.Text = number;
+		}
+		string miles = link.Text("miles", 20);
+		odometer.Text = (miles != null && Mileage.TryRead(miles, out _)) ? miles : "";
+		if (int.TryParse(link["package"], out int package) && package >= 1 && package <= packages.Length)
+		{
+			packages[package - 1].Checked = true;
+		}
+		odometer.Focus();
+		odometer.SelectAll();
+		UpdateDue();
+		string who = (vehicle ?? "this vehicle") + ((number != null) ? (", RO " + number) : "");
+		SetStatus(odometer.Text.Length > 0 ? ("Oil change sticker for " + who + ". Check the package and press Enter to print.") : ("Oil change sticker for " + who + ". Enter the mileage and press Enter to print."));
+	}
+
+	private void LinkKeyTag(StickerLink link)
+	{
+		ShowPrint();
+		string number = link.Text("ro", 20);
+		if (number == null)
+		{
+			ro.Focus();
+			SetStatus("Enter the repair order number first.", error: true);
+			return;
+		}
+		ro.Text = number;
+		ro.Focus();
+		ro.SelectAll();
+		ShowKey();
+		string vehicle = link.Text("vehicle", 80);
+		SetStatus("Key tag for RO " + number + ((vehicle != null) ? (", " + vehicle) : "") + ". Press Enter to print.");
+	}
+
+	private async void LinkShop(StickerLink link)
+	{
+		string name = link.Text("name", 90);
+		string address = link.Text("address", 160);
+		string phone = link.Text("phone", 40);
+		string logoUrl = link.Text("logo", 1000);
+		string reviewError = null;
+		string review = (link.Text("review", 1000) == null) ? null : SettingsView.CleanReviewUrl(link["review"], out reviewError);
+		if (reviewError != null)
+		{
+			review = null;
+		}
+		if (logoUrl != null && !logoUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !logoUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+		{
+			logoUrl = null;
+		}
+		StringBuilder summary = new StringBuilder("Update the sticker printer with these shop details from ShopAssistant?\n\n");
+		Action<string, string> line = delegate(string label, string value)
+		{
+			if (value != null)
+			{
+				summary.Append(label).Append(": ").Append(value.Replace("\n", ", ")).Append("\n");
+			}
+		};
+		line("Shop name", name);
+		line("Address", address);
+		line("Phone", phone);
+		line("Logo", (logoUrl == null) ? null : "downloaded from ShopAssistant's logo link");
+		line("Google review link", review);
+		if (name == null && address == null && phone == null && logoUrl == null && review == null)
+		{
+			ShowPrint();
+			SetStatus("The link from ShopAssistant had no shop details. Add them under Shop settings in ShopAssistant.", error: true);
+			return;
+		}
+		if (settingsView != null)
+		{
+			summary.Append("\nChanges in Settings that you haven't saved will be discarded.");
+		}
+		if (MessageBox.Show(this, summary.ToString(), Program.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+		{
+			return;
+		}
+		AppSettings next = settings.Draft();
+		if (name != null)
+		{
+			next.ShopName = name;
+		}
+		if (address != null)
+		{
+			next.Address = address;
+		}
+		if (phone != null)
+		{
+			next.Phone = phone;
+		}
+		if (review != null)
+		{
+			next.ReviewUrl = review;
+		}
+		string logoError = null;
+		if (logoUrl != null)
+		{
+			SetStatus("Downloading the logo...");
+			printing = true;
+			try
+			{
+				next.Logo = await Task.Run(() => DownloadLogo(logoUrl));
+			}
+			catch (Exception ex)
+			{
+				logoError = "The logo could not be downloaded, so the old one was kept. " + ex.Message;
+			}
+			finally
+			{
+				printing = false;
+			}
+		}
+		try
+		{
+			if (settingsView != null)
+			{
+				settingsView.Dispose();
+				settingsView = null;
+			}
+			store.Save(next);
+			settings = next;
+			RefreshPrint();
+			ShowPrint();
+			SetStatus(logoError ?? "Shop details from ShopAssistant saved.", logoError != null);
+		}
+		catch (Exception ex2)
+		{
+			SetStatus("Could not save settings. " + ex2.Message, error: true);
+		}
+	}
+
+	private static byte[] DownloadLogo(string url)
+	{
+		string file = Path.Combine(Path.GetTempPath(), "ShopAssistantLogo-" + Guid.NewGuid().ToString("N") + ".img");
+		try
+		{
+			HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+			request.Timeout = 15000;
+			request.ReadWriteTimeout = 15000;
+			request.UserAgent = "ShopAssistantStickerUtility";
+			using (WebResponse response = request.GetResponse())
+			using (Stream input = response.GetResponseStream())
+			using (FileStream output = File.Create(file))
+			{
+				byte[] buffer = new byte[65536];
+				long total = 0L;
+				int read;
+				while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+				{
+					total += read;
+					if (total > 10485760)
+					{
+						throw new InvalidDataException("The logo image is larger than 10 MB.");
+					}
+					output.Write(buffer, 0, read);
+				}
+			}
+			return Sticker.ConvertLogo(file);
+		}
+		finally
+		{
+			try
+			{
+				File.Delete(file);
+			}
+			catch (Exception)
+			{
 			}
 		}
 	}

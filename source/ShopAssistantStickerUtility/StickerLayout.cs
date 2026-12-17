@@ -7,7 +7,109 @@ namespace ShopAssistantStickerUtility;
 
 internal static class StickerLayout
 {
-	internal static List<StickerItem> Items(RectangleF area, AppSettings settings, Image logo, long? due)
+	internal static FieldPlacement[] Placements(AppSettings settings, bool review)
+	{
+		return review ? settings.ReviewPlacements : settings.Placements;
+	}
+
+	internal static List<StickerItem> Items(RectangleF area, AppSettings settings, Image logo, long? due, bool review = false)
+	{
+		List<StickerItem> list = review ? ReviewItems(area, settings, logo) : OilItems(area, settings, logo, due);
+		FieldPlacement[] placements = Placements(settings, review);
+		foreach (StickerItem item in list)
+		{
+			FieldPlacement fieldPlacement = ((placements == null) ? null : placements.FirstOrDefault((FieldPlacement p) => p != null && p.Field == item.Field));
+			if (fieldPlacement != null && fieldPlacement.Width > 0f && fieldPlacement.Height > 0f)
+			{
+				item.Bounds = fieldPlacement.Resolve(area);
+				item.FontSize = fieldPlacement.FontToHeight * item.Bounds.Height;
+				if (item.Field == StickerField.Logo && settings.LockLogoAspect)
+				{
+					item.Bounds = FitImage(item.Bounds, logo);
+				}
+				if (item.Field == StickerField.QrCode)
+				{
+					item.Bounds = Square(item.Bounds);
+				}
+			}
+		}
+		return list;
+	}
+
+	// Review sticker: optional shop name and logo, a heading, the QR code and a line of text.
+	// Wide labels put the code on the left and the words beside it.
+	private static List<StickerItem> ReviewItems(RectangleF area, AppSettings settings, Image logo)
+	{
+		List<StickerItem> list = new List<StickerItem>();
+		float margin = Math.Min(5f, Math.Min(area.Width, area.Height) * 0.045f);
+		RectangleF inner = RectangleF.Inflate(area, 0f - margin, 0f - margin);
+		if (inner.Width <= 0f || inner.Height <= 0f)
+		{
+			return list;
+		}
+		string name = settings.ReviewShowShop ? (settings.ShopName ?? "").Trim() : "";
+		Image mark = settings.ReviewShowShop ? logo : null;
+		string heading = (settings.ReviewHeading ?? "").Trim();
+		string text = (settings.ReviewText ?? "").Trim();
+		bool wide = inner.Width > inner.Height * 1.35f;
+		RectangleF words = inner;
+		if (wide)
+		{
+			float side = inner.Height;
+			list.Add(new StickerItem(StickerField.QrCode, "", new RectangleF(inner.X, inner.Y, side, side), 0f));
+			words = new RectangleF(inner.X + side + 4f, inner.Y, inner.Width - side - 4f, inner.Height);
+		}
+		float shopHeight = (name.Length > 0 || mark != null) ? Math.Min(30f, words.Height * (wide ? 0.27f : 0.17f)) : 0f;
+		float headingHeight = heading.Length > 0 ? Math.Min(30f, words.Height * (wide ? 0.3f : 0.14f)) : 0f;
+		float textHeight = text.Length > 0 ? Math.Min(34f, words.Height * (wide ? 0.36f : 0.15f)) : 0f;
+		float y = words.Y;
+		if (shopHeight > 0f)
+		{
+			RectangleF bounds = new RectangleF(words.X, y, words.Width, shopHeight * 0.92f);
+			if (mark != null)
+			{
+				float logoWidth = (name.Length == 0) ? words.Width : (words.Width * 0.3f);
+				list.Add(new StickerItem(StickerField.Logo, "", FitImage(new RectangleF(words.X, y, logoWidth, bounds.Height), mark), 0f));
+				bounds.X += logoWidth + 3f;
+				bounds.Width -= logoWidth + 3f;
+			}
+			if (name.Length > 0)
+			{
+				list.Add(new StickerItem(StickerField.ShopName, name, bounds, 17f));
+			}
+			y += shopHeight;
+		}
+		if (headingHeight > 0f)
+		{
+			list.Add(new StickerItem(StickerField.ReviewHeading, heading, new RectangleF(words.X, y, words.Width, headingHeight), 16f));
+			y += headingHeight;
+		}
+		if (wide)
+		{
+			if (textHeight > 0f)
+			{
+				list.Add(new StickerItem(StickerField.ReviewText, text, new RectangleF(words.X, y, words.Width, Math.Max(textHeight, words.Bottom - y)), 13f));
+			}
+		}
+		else
+		{
+			float codeHeight = inner.Bottom - textHeight - y;
+			list.Add(new StickerItem(StickerField.QrCode, "", Square(new RectangleF(inner.X, y + 1f, inner.Width, codeHeight - 2f)), 0f));
+			if (textHeight > 0f)
+			{
+				list.Add(new StickerItem(StickerField.ReviewText, text, new RectangleF(inner.X, inner.Bottom - textHeight, inner.Width, textHeight), 12f));
+			}
+		}
+		return list;
+	}
+
+	internal static RectangleF Square(RectangleF box)
+	{
+		float side = Math.Max(0f, Math.Min(box.Width, box.Height));
+		return new RectangleF(box.X + (box.Width - side) / 2f, box.Y + (box.Height - side) / 2f, side, side);
+	}
+
+	private static List<StickerItem> OilItems(RectangleF area, AppSettings settings, Image logo, long? due)
 	{
 		List<StickerItem> list = new List<StickerItem>();
 		float num = Math.Min(5f, Math.Min(area.Width, area.Height) * 0.045f);
@@ -56,19 +158,6 @@ internal static class StickerLayout
 		if (text4.Length > 0)
 		{
 			list.Add(new StickerItem(StickerField.Notes, text4, new RectangleF(rectangleF.X, num9 + num3, rectangleF.Width, num4), 10f));
-		}
-		foreach (StickerItem item in list)
-		{
-			FieldPlacement fieldPlacement = ((settings.Placements == null) ? null : settings.Placements.FirstOrDefault((FieldPlacement p) => p != null && p.Field == item.Field));
-			if (fieldPlacement != null && fieldPlacement.Width > 0f && fieldPlacement.Height > 0f)
-			{
-				item.Bounds = fieldPlacement.Resolve(area);
-				item.FontSize = fieldPlacement.FontToHeight * item.Bounds.Height;
-				if (item.Field == StickerField.Logo && settings.LockLogoAspect)
-				{
-					item.Bounds = FitImage(item.Bounds, logo);
-				}
-			}
 		}
 		return list;
 	}

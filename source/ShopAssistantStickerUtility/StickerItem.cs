@@ -28,6 +28,18 @@ internal sealed class StickerItem
 			{
 				return "Next service mileage";
 			}
+			if (Field == StickerField.ReviewHeading)
+			{
+				return "Heading";
+			}
+			if (Field == StickerField.QrCode)
+			{
+				return "QR code";
+			}
+			if (Field == StickerField.ReviewText)
+			{
+				return "Review text";
+			}
 			return Field.ToString();
 		}
 	}

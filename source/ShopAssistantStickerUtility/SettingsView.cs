@@ -174,6 +174,24 @@ internal sealed class SettingsView : UserControl
 
 	private Control shopCard;
 
+	private Control reviewCard;
+
+	private LabelPreset reviewPreset;
+
+	private readonly TextBox reviewUrl = Input(1000);
+
+	private readonly TextBox reviewHeading = Input(60);
+
+	private readonly TextBox reviewText = Multiline(120, 44);
+
+	private readonly CheckBox reviewShowShop = new CheckBox
+	{
+		Text = "Show shop name and logo",
+		AutoSize = true
+	};
+
+	private bool IsReview => active != null && active == reviewPreset;
+
 	private Control packageCard;
 
 	private Control tools;
@@ -210,6 +228,7 @@ internal sealed class SettingsView : UserControl
 		label.Margin = new Padding(0, 0, 0, 14);
 		flowLayoutPanel.Controls.Add(label);
 		flowLayoutPanel.Controls.Add(BuildPresets());
+		flowLayoutPanel.Controls.Add(reviewCard = BuildReview());
 		flowLayoutPanel.Controls.Add(BuildPrinter());
 		flowLayoutPanel.Controls.Add(shopCard = BuildShop());
 		flowLayoutPanel.Controls.Add(packageCard = BuildPackages(settings));
@@ -251,6 +270,11 @@ internal sealed class SettingsView : UserControl
 		tableLayoutPanel.Controls.Add(tableLayoutPanel2, 0, 1);
 		tableLayoutPanel.SetColumnSpan(tableLayoutPanel2, 2);
 		base.Controls.Add(tableLayoutPanel);
+		reviewUrl.Text = settings.ReviewUrl ?? "";
+		reviewHeading.Text = settings.ReviewHeading ?? "";
+		reviewText.Text = settings.ReviewText ?? "";
+		reviewShowShop.Checked = settings.ReviewShowShop;
+		draft.ReviewPlacements = settings.ReviewPlacements;
 		shopName.Text = settings.ShopName ?? "";
 		address.Text = settings.Address ?? "";
 		phone.Text = settings.Phone ?? "";
@@ -277,7 +301,11 @@ internal sealed class SettingsView : UserControl
 		draft.Placements = settings.Placements;
 		lockLogo.Checked = settings.LockLogoAspect;
 		ready = true;
-		foreach (TextBox item in new TextBox[4] { shopName, address, phone, notes }.Concat(intervals))
+		reviewShowShop.CheckedChanged += delegate
+		{
+			RefreshContent();
+		};
+		foreach (TextBox item in new TextBox[7] { shopName, address, phone, notes, reviewUrl, reviewHeading, reviewText }.Concat(intervals))
 		{
 			item.TextChanged += delegate
 			{
@@ -376,7 +404,7 @@ internal sealed class SettingsView : UserControl
 			if (storeEditor.ShowDialog(this) == DialogResult.OK)
 			{
 				draft.Stores = storeEditor.Result;
-				PopulatePresets((presets.SelectedIndex < 5) ? presets.SelectedIndex : 2);
+				PopulatePresets((presets.SelectedIndex < 6) ? presets.SelectedIndex : 3);
 			}
 		};
 		flowLayoutPanel3.Controls.AddRange(new Control[2] { presets, button });
@@ -393,6 +421,11 @@ internal sealed class SettingsView : UserControl
 		{
 			draft.KeyTag = value;
 		}, () => draft));
+		reviewPreset = new LabelPreset("Review sticker", () => draft.Review, delegate(PrintProfile value)
+		{
+			draft.Review = value;
+		}, () => draft);
+		presets.Items.Add(reviewPreset);
 		presets.Items.AddRange(draft.Generic.Buttons(draft));
 		PartsStore[] stores = draft.Stores;
 		foreach (PartsStore partsStore in stores)
@@ -409,23 +442,27 @@ internal sealed class SettingsView : UserControl
 		bool flag = active == null;
 		PrintProfile printProfile = (flag ? draft : active.Profile);
 		inherit.Visible = !flag;
-		inherit.Text = ((presets.SelectedIndex < 5) ? "Use oil change printer and label" : ("Use generic " + active.ButtonText + " printer and label"));
+		inherit.Text = ((presets.SelectedIndex < 6) ? "Use oil change printer and label" : ("Use generic " + active.ButtonText + " printer and label"));
 		inherit.Checked = !flag && active.Read() == null;
 		Control[] array = new Control[6] { printer, paper, orientation, narrowLeft, width, height };
 		foreach (Control control in array)
 		{
 			control.Enabled = !inherit.Checked;
 		}
-		Control control2 = shopCard;
-		Control control3 = packageCard;
-		LayoutEditor layoutEditor = editor;
-		Control control4 = tools;
-		bool flag3 = (help.Visible = flag);
-		bool flag5 = (control4.Visible = flag3);
-		bool flag7 = (layoutEditor.Visible = flag5);
-		bool visible = (control3.Visible = flag7);
-		control2.Visible = visible;
-		quickPreview.Visible = !flag;
+		bool designed = flag || IsReview;
+		shopCard.Visible = flag;
+		packageCard.Visible = flag;
+		reviewCard.Visible = IsReview;
+		help.Visible = designed;
+		tools.Visible = designed;
+		editor.Visible = designed;
+		quickPreview.Visible = !designed;
+		if (editor.Review != IsReview)
+		{
+			editor.Review = IsReview;
+			editor.SelectField(null);
+			field.Items.Clear();
+		}
 		orientation.SelectedIndex = (int)printProfile.Orientation;
 		narrowLeft.Checked = printProfile.PreferNarrowLeftMargin;
 		width.Value = ((printProfile.PaperName == "(Custom size)") ? ClampToDimension(width, printProfile.PaperWidth) : 2m);
@@ -487,6 +524,58 @@ internal sealed class SettingsView : UserControl
 		return flowLayoutPanel;
 	}
 
+	private FlowLayoutPanel BuildReview()
+	{
+		FlowLayoutPanel flowLayoutPanel = Card("Review sticker");
+		flowLayoutPanel.Margin = new Padding(0, 0, 0, 14);
+		Label label = Theme.Label("Customers scan the QR code to open your Google review page.", 9);
+		label.ForeColor = Theme.Muted;
+		label.MaximumSize = new Size(308, 0);
+		label.Margin = new Padding(0, 0, 0, 10);
+		flowLayoutPanel.Controls.Add(label);
+		AddField(flowLayoutPanel, "Google review link", reviewUrl);
+		reviewUrl.Margin = new Padding(0, 0, 0, 3);
+		Label label2 = Theme.Label("To find it, search Google for your shop, choose Ask for reviews (or Get more reviews) in your Business Profile and copy the link.", 8);
+		label2.ForeColor = Theme.Muted;
+		label2.MaximumSize = new Size(308, 0);
+		label2.Margin = new Padding(0, 0, 0, 10);
+		flowLayoutPanel.Controls.Add(label2);
+		AddField(flowLayoutPanel, "Heading", reviewHeading);
+		AddField(flowLayoutPanel, "Text under the code", reviewText);
+		reviewShowShop.Margin = new Padding(0, 0, 0, 6);
+		flowLayoutPanel.Controls.Add(reviewShowShop);
+		return flowLayoutPanel;
+	}
+
+	// Adds https:// when it is left off and checks the link fits in a QR code.
+	internal static string CleanReviewUrl(string value, out string error)
+	{
+		error = null;
+		string text = (value ?? "").Trim();
+		if (text.Length == 0)
+		{
+			return "";
+		}
+		if (!text.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !text.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+		{
+			text = "https://" + text;
+		}
+		if (!Uri.TryCreate(text, UriKind.Absolute, out Uri uri) || uri.Host.IndexOf('.') < 0 || text.IndexOf(' ') >= 0)
+		{
+			error = "Check the Google review link. It should look like https://g.page/r/.../review.";
+			return text;
+		}
+		try
+		{
+			QrCode.Encode(text);
+		}
+		catch (InvalidOperationException ex)
+		{
+			error = ex.Message;
+		}
+		return text;
+	}
+
 	private Control BuildEditor()
 	{
 		TableLayoutPanel tableLayoutPanel = new TableLayoutPanel();
@@ -540,7 +629,14 @@ internal sealed class SettingsView : UserControl
 		resetLayout.Height = 29;
 		resetLayout.Click += delegate
 		{
-			draft.Placements = null;
+			if (IsReview)
+			{
+				draft.ReviewPlacements = null;
+			}
+			else
+			{
+				draft.Placements = null;
+			}
 			editor.SelectField(null);
 			RefreshContent();
 		};
@@ -591,7 +687,7 @@ internal sealed class SettingsView : UserControl
 		{
 			return;
 		}
-		if (active != null)
+		if (active != null && !IsReview)
 		{
 			bool flag = active.ButtonText == null;
 			quickPreview.SetJob(new LabelJob(active.Profile, flag ? "12345" : active.Name, flag), geometry, geometryInfo == null);
@@ -605,14 +701,20 @@ internal sealed class SettingsView : UserControl
 		draft.ShowNotes = showNotes.Checked;
 		draft.Logo = logo;
 		draft.LockLogoAspect = lockLogo.Checked;
+		draft.ReviewUrl = reviewUrl.Text.Trim();
+		draft.ReviewHeading = reviewHeading.Text.Trim();
+		draft.ReviewText = reviewText.Text.Trim();
+		draft.ReviewShowShop = reviewShowShop.Checked;
 		draft.Rounding = ((rounding.SelectedIndex == 2) ? 500 : ((rounding.SelectedIndex == 1) ? 100 : 0));
 		int selectedIndex = defaultPackage.SelectedIndex;
 		editor.Due = ((selectedIndex >= 0 && Mileage.TryRead(intervals[selectedIndex].Text, out var miles) && miles > 0) ? new long?(Mileage.Next(odometer ?? 100000, miles, draft.Rounding)) : null);
 		editor.SetSticker(draft, geometry, geometryInfo == null);
-		previewInfo.Text = geometryInfo ?? (SizeText(geometry.Size.Width, geometry.Size.Height) + (odometer.HasValue ? ("   |   Odometer " + odometer.Value.ToString("N0", Mileage.Format)) : "   |   Sample odometer 100,000 mi"));
-		if (geometry.TurnForReading(draft) && geometryInfo == null)
+		PrintProfile shown = IsReview ? active.Profile : draft;
+		string sample = IsReview ? ((draft.ReviewUrl.Length == 0) ? "   |   Add your review link to finish the QR code" : "   |   QR code opens your review link") : (odometer.HasValue ? ("   |   Odometer " + odometer.Value.ToString("N0", Mileage.Format)) : "   |   Sample odometer 100,000 mi");
+		previewInfo.Text = geometryInfo ?? (SizeText(geometry.Size.Width, geometry.Size.Height) + sample);
+		if (geometry.TurnForReading(shown) && geometryInfo == null)
 		{
-			previewInfo.Text += string.Format(CultureInfo.CurrentCulture, "\nPrint rotated 180°   |   Left margin {0:0.0} mm", geometry.ReadingArea(draft).Left * 0.254f);
+			previewInfo.Text += string.Format(CultureInfo.CurrentCulture, "\nPrint rotated 180°   |   Left margin {0:0.0} mm", geometry.ReadingArea(shown).Left * 0.254f);
 		}
 		List<StickerItem> items = editor.Items;
 		if (!items.Select((StickerItem i) => i.Field).SequenceEqual(from StickerItem i in field.Items
@@ -627,7 +729,8 @@ internal sealed class SettingsView : UserControl
 				editor.SelectField(null);
 			}
 		}
-		resetLayout.Enabled = draft.Placements != null && draft.Placements.Length > 0;
+		FieldPlacement[] placements = StickerLayout.Placements(draft, IsReview);
+		resetLayout.Enabled = placements != null && placements.Length > 0;
 	}
 
 	private FlowLayoutPanel BuildPrinter()
@@ -858,6 +961,16 @@ internal sealed class SettingsView : UserControl
 				Miles = miles
 			};
 		}
+		string reviewError;
+		string cleanReview = CleanReviewUrl(reviewUrl.Text, out reviewError);
+		if (reviewError != null)
+		{
+			message.Text = reviewError;
+			presets.SelectedItem = reviewPreset;
+			reviewUrl.Focus();
+			return;
+		}
+		reviewUrl.Text = cleanReview;
 		try
 		{
 			RefreshContent();

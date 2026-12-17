@@ -107,6 +107,7 @@ internal static class StickerPrinter
 			printDocument.PrinterSettings = printerSettings;
 			printDocument.DefaultPageSettings = page;
 			printDocument.PrintController = new StandardPrintController();
+			int printed = 0;
 			printDocument.PrintPage += delegate(object sender, PrintPageEventArgs args)
 			{
 				float dpiX;
@@ -116,7 +117,8 @@ internal static class StickerPrinter
 				args.Graphics.PageUnit = GraphicsUnit.Pixel;
 				args.Graphics.ScaleTransform(dpiX / 100f, dpiY / 100f);
 				DrawPage(args.Graphics, stickerPaper ?? StickerPaper.FromPage(page), job, logo);
-				args.HasMorePages = false;
+				printed++;
+				args.HasMorePages = printed < Math.Max(1, job.Copies);
 			};
 			try
 			{

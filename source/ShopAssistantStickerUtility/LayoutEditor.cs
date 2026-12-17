@@ -44,13 +44,14 @@ internal sealed class LayoutEditor : StickerPreview
 			{
 				return new List<StickerItem>();
 			}
-			List<StickerItem> list = StickerLayout.Items(paper.ReadingArea(settings), settings, logo, Due);
+			List<StickerItem> list = StickerLayout.Items(paper.ReadingArea(Profile), settings, logo, Due, Review);
+			FieldPlacement[] placements = StickerLayout.Placements(settings, Review);
 			using (Graphics graphics = Graphics.FromImage(measuringSurface))
 			{
 				graphics.PageUnit = GraphicsUnit.Pixel;
 				foreach (StickerItem item in list)
 				{
-					if (item.Field != 0 && (settings.Placements == null || !settings.Placements.Any((FieldPlacement p) => p != null && p.Field == item.Field)))
+					if (item.Field != StickerField.Logo && item.Field != StickerField.QrCode && (placements == null || !placements.Any((FieldPlacement p) => p != null && p.Field == item.Field)))
 					{
 						RectangleF bounds = item.Bounds;
 						float num = Math.Min(bounds.Width, Sticker.TextWidth(graphics, item) * 1.06f + 2f);
@@ -111,7 +112,7 @@ internal sealed class LayoutEditor : StickerPreview
 		{
 			return;
 		}
-		RectangleF rect = ToScreen(paper.ReadingArea(settings));
+		RectangleF rect = ToScreen(paper.ReadingArea(Profile));
 		using (Region region = new Region(base.LabelBounds))
 		{
 			using SolidBrush brush = new SolidBrush(Color.FromArgb(34, 90, 95, 91));
@@ -201,7 +202,7 @@ internal sealed class LayoutEditor : StickerPreview
 			if (num2 != 0f || num3 != 0f || dragChanged)
 			{
 				dragChanged = true;
-				RectangleF rectangleF = paper.ReadingArea(settings);
+				RectangleF rectangleF = paper.ReadingArea(Profile);
 				RectangleF a = RectangleF.Inflate(new RectangleF(PointF.Empty, paper.Size), 12.5f, 12.5f);
 				RectangleF rectangleF2 = startBox;
 				if (dragCorner < 0)
@@ -216,7 +217,7 @@ internal sealed class LayoutEditor : StickerPreview
 					int corner2 = dragCorner;
 					float minimum = 12f / num;
 					StickerField? selectedField = SelectedField;
-					rectangleF2 = ResizeBox(initial, area, corner2, num2, num3, minimum, selectedField.GetValueOrDefault() == StickerField.Logo && selectedField.HasValue && settings.LockLogoAspect);
+					rectangleF2 = ResizeBox(initial, area, corner2, num2, num3, minimum, (selectedField == StickerField.Logo && settings.LockLogoAspect) || selectedField == StickerField.QrCode);
 				}
 				FieldPlacement placement = new FieldPlacement
 				{
@@ -227,8 +228,16 @@ internal sealed class LayoutEditor : StickerPreview
 					Height = rectangleF2.Height / rectangleF.Height,
 					FontToHeight = startFontRatio
 				};
-				IEnumerable<FieldPlacement> first = (settings.Placements ?? new FieldPlacement[0]).Where((FieldPlacement p) => p != null && p.Field != placement.Field);
-				settings.Placements = first.Concat(new FieldPlacement[1] { placement }).ToArray();
+				IEnumerable<FieldPlacement> first = (StickerLayout.Placements(settings, Review) ?? new FieldPlacement[0]).Where((FieldPlacement p) => p != null && p.Field != placement.Field);
+				FieldPlacement[] next = first.Concat(new FieldPlacement[1] { placement }).ToArray();
+				if (Review)
+				{
+					settings.ReviewPlacements = next;
+				}
+				else
+				{
+					settings.Placements = next;
+				}
 				cachedItems = null;
 				if (this.LayoutEdited != null)
 				{

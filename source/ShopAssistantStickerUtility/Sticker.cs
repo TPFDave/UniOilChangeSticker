@@ -69,11 +69,18 @@ internal static class Sticker
 		return (pixel.A * num + (255 - pixel.A) * 255) / 255;
 	}
 
-	internal static void Draw(Graphics graphics, RectangleF printable, AppSettings settings, Image logo, long? due)
+	internal const string SampleReviewUrl = "Add your Google review link in Settings";
+
+	internal static void Draw(Graphics graphics, RectangleF printable, AppSettings settings, Image logo, long? due, bool review = false)
 	{
-		foreach (StickerItem item in StickerLayout.Items(printable, settings, logo, due))
+		foreach (StickerItem item in StickerLayout.Items(printable, settings, logo, due, review))
 		{
-			if (item.Field == StickerField.Logo)
+			if (item.Field == StickerField.QrCode)
+			{
+				string url = (settings.ReviewUrl ?? "").Trim();
+				DrawQr(graphics, QrCode.Encode(url.Length > 0 ? url : SampleReviewUrl), item.Bounds);
+			}
+			else if (item.Field == StickerField.Logo)
 			{
 				InterpolationMode interpolationMode = graphics.InterpolationMode;
 				graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
@@ -82,16 +89,53 @@ internal static class Sticker
 			}
 			else
 			{
-				bool flag = item.Field == StickerField.Heading || item.Field == StickerField.Mileage;
+				bool flag = SingleLine(item.Field);
 				DrawText(graphics, item.Text, item.Bounds, item.FontSize, flag || item.Field == StickerField.ShopName, flag);
 			}
 		}
 	}
 
+	private static bool SingleLine(StickerField field)
+	{
+		return field == StickerField.Heading || field == StickerField.Mileage || field == StickerField.ReviewHeading;
+	}
+
 	internal static float TextWidth(Graphics graphics, StickerItem item)
 	{
-		bool flag = item.Field == StickerField.Heading || item.Field == StickerField.Mileage;
+		bool flag = SingleLine(item.Field);
 		return DrawText(graphics, item.Text, item.Bounds, item.FontSize, flag || item.Field == StickerField.ShopName, flag, paint: false);
+	}
+
+	// Black modules on white with a two-module quiet zone inside the box.
+	internal static void DrawQr(Graphics graphics, QrCode code, RectangleF box)
+	{
+		float side = Math.Min(box.Width, box.Height);
+		if (side <= 0f)
+		{
+			return;
+		}
+		float module = side / (code.Size + 4);
+		float left = box.X + (box.Width - side) / 2f + 2f * module;
+		float top = box.Y + (box.Height - side) / 2f + 2f * module;
+		SmoothingMode smoothing = graphics.SmoothingMode;
+		PixelOffsetMode offset = graphics.PixelOffsetMode;
+		graphics.SmoothingMode = SmoothingMode.None;
+		graphics.PixelOffsetMode = PixelOffsetMode.Half;
+		for (int y = 0; y < code.Size; y++)
+		{
+			for (int x = 0; x < code.Size; x++)
+			{
+				if (code[x, y])
+				{
+					// Edges come from rounding shared lines so neighbors meet without gaps.
+					float x0 = left + x * module;
+					float y0 = top + y * module;
+					graphics.FillRectangle(Brushes.Black, x0, y0, left + (x + 1) * module - x0, top + (y + 1) * module - y0);
+				}
+			}
+		}
+		graphics.SmoothingMode = smoothing;
+		graphics.PixelOffsetMode = offset;
 	}
 
 	internal static void DrawQuickLabel(Graphics g, SizeF stock, RectangleF area, PointF origin, string text, bool keyTag)

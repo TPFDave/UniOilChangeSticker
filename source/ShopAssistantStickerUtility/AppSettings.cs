@@ -32,6 +32,23 @@ public class AppSettings : PrintProfile
 
 	public FieldPlacement[] Placements { get; set; }
 
+	// Review sticker: link for the QR code, its wording and its own layout and printer.
+	public string ReviewUrl { get; set; }
+
+	public string ReviewHeading { get; set; }
+
+	public string ReviewText { get; set; }
+
+	public bool ReviewShowShop { get; set; }
+
+	public PrintProfile Review { get; set; }
+
+	public FieldPlacement[] ReviewPlacements { get; set; }
+
+	internal const string DefaultReviewHeading = "HOW DID WE DO?";
+
+	internal const string DefaultReviewText = "Scan to leave us a Google review";
+
 	internal AppSettings Draft()
 	{
 		AppSettings appSettings = (AppSettings)MemberwiseClone();
@@ -43,6 +60,9 @@ public class AppSettings : PrintProfile
 	public AppSettings()
 	{
 		LockLogoAspect = true;
+		ReviewShowShop = true;
+		ReviewHeading = DefaultReviewHeading;
+		ReviewText = DefaultReviewText;
 		Generic = new PartsStore();
 		Stores = new PartsStore[0];
 		Packages = new ServicePackage[3]
