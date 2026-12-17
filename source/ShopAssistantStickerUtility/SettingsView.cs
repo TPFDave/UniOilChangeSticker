@@ -229,6 +229,11 @@ internal sealed class SettingsView : UserControl
 			Padding = new Padding(26, 0, 26, 0),
 			Margin = Padding.Empty
 		};
+		tableLayoutPanel2.Paint += delegate(object sender, PaintEventArgs e)
+		{
+			using Pen pen = new Pen(Theme.Border);
+			e.Graphics.DrawLine(pen, 0, 0, ((Control)sender).Width, 0);
+		};
 		tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 147f));
 		tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		Button button = Theme.Button("Save settings", primary: true);
@@ -490,7 +495,7 @@ internal sealed class SettingsView : UserControl
 		tableLayoutPanel.RowCount = 5;
 		tableLayoutPanel.Padding = new Padding(14);
 		tableLayoutPanel.Margin = new Padding(4, 17, 17, 14);
-		tableLayoutPanel.BackColor = Color.White;
+		Theme.Card(tableLayoutPanel);
 		TableLayoutPanel tableLayoutPanel2 = tableLayoutPanel;
 		for (int i = 0; i < 5; i++)
 		{
@@ -871,7 +876,7 @@ internal sealed class SettingsView : UserControl
 	{
 		FlowLayoutPanel flowLayoutPanel = Theme.Column(340);
 		flowLayoutPanel.Padding = new Padding(15, 12, 15, 7);
-		flowLayoutPanel.BackColor = Color.White;
+		Theme.Card(flowLayoutPanel);
 		Label label = Theme.Label(title, 13, bold: true);
 		label.Margin = new Padding(0, 0, 0, 9);
 		flowLayoutPanel.Controls.Add(label);

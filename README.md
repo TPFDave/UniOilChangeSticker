@@ -7,3 +7,15 @@ A standalone Windows program that prints oil change reminders, parts stickers (R
 Download `ShopAssistantStickerUtility.exe` and double-click it to run. See `GettingStarted.txt` for setup and printing steps.
 
 Settings are saved separately for each Windows user in `%LOCALAPPDATA%\ShopAssistantStickerUtility\settings.xml`.
+
+## Source code
+
+The program's C# source is in `source/` (Windows Forms, .NET Framework 4.8, which every Windows 10 and 11 PC already has). It was recovered from the released program in December 2026 and now carries ShopAssistant's look: the dark green header with the Shop Assistant mark, green buttons and white cards.
+
+To build it, install the .NET SDK and run this in `source/`:
+
+```
+dotnet build -c Release
+```
+
+The program appears in `source/bin/Release/net48/`. Copy it to the top of the repo to publish it; ShopAssistant's **Tools → Download** takes it from the `main` branch.

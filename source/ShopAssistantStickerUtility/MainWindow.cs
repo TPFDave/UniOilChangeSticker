@@ -69,9 +69,9 @@ internal sealed class MainWindow : Form
 
 	private LabelJob displayed;
 
-	private readonly Button printTab = Theme.Button("Print");
+	private readonly Button printTab = Theme.Tab("Print");
 
-	private readonly Button settingsTab = Theme.Button("Settings");
+	private readonly Button settingsTab = Theme.Tab("Settings");
 
 	private readonly Label status = Theme.Label("", 9);
 
@@ -102,6 +102,13 @@ internal sealed class MainWindow : Form
 			loadError = "Saved settings could not be loaded. " + ex.Message;
 		}
 		Text = "Shop Assistant Sticker Utility";
+		try
+		{
+			base.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+		}
+		catch (Exception)
+		{
+		}
 		base.StartPosition = FormStartPosition.CenterScreen;
 		base.ClientSize = new Size(906, Math.Max(520, Math.Min(700, Screen.PrimaryScreen.WorkingArea.Height - 48)));
 		MinimumSize = new Size(808, 554);
@@ -116,13 +123,13 @@ internal sealed class MainWindow : Form
 			Dock = DockStyle.Top,
 			Height = 72,
 			Padding = new Padding(26, 0, 26, 0),
-			BackColor = Color.White
+			BackColor = Theme.Forest
 		};
 		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-		Label label = Theme.Label("Shop Assistant Sticker Utility", 19, bold: true);
-		label.Anchor = AnchorStyles.Left;
-		tableLayoutPanel.Controls.Add(label, 0, 0);
+		Theme.Brand brand = new Theme.Brand("Sticker Utility");
+		brand.Anchor = AnchorStyles.Left;
+		tableLayoutPanel.Controls.Add(brand, 0, 0);
 		FlowLayoutPanel flowLayoutPanel = new FlowLayoutPanel
 		{
 			FlowDirection = FlowDirection.LeftToRight,
@@ -131,8 +138,8 @@ internal sealed class MainWindow : Form
 			Anchor = AnchorStyles.Right,
 			Margin = Padding.Empty
 		};
-		printTab.Width = 82;
-		settingsTab.Width = 92;
+		printTab.Width = 86;
+		settingsTab.Width = 100;
 		flowLayoutPanel.Controls.AddRange(new Control[2] { printTab, settingsTab });
 		tableLayoutPanel.Controls.Add(flowLayoutPanel, 1, 0);
 		printTab.Click += delegate
@@ -241,7 +248,7 @@ internal sealed class MainWindow : Form
 		tableLayoutPanel.RowCount = 4;
 		tableLayoutPanel.Dock = DockStyle.Fill;
 		tableLayoutPanel.Padding = new Padding(17);
-		tableLayoutPanel.BackColor = Color.White;
+		Theme.Card(tableLayoutPanel);
 		tableLayoutPanel.Margin = Padding.Empty;
 		TableLayoutPanel tableLayoutPanel2 = tableLayoutPanel;
 		tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -397,7 +404,7 @@ internal sealed class MainWindow : Form
 		}
 		CloseStores();
 		openMenu = index;
-		parts.Controls[index].BackColor = Theme.Border;
+		parts.Controls[index].BackColor = Theme.Hover;
 		stores.SuspendLayout();
 		PartsStore[] array = settings.Stores;
 		foreach (PartsStore partsStore in array)
@@ -502,8 +509,8 @@ internal sealed class MainWindow : Form
 
 	private void SetTab(bool isPrint)
 	{
-		printTab.BackColor = (isPrint ? Theme.Background : Color.White);
-		settingsTab.BackColor = (isPrint ? Color.White : Theme.Background);
+		Theme.SelectTab(printTab, isPrint);
+		Theme.SelectTab(settingsTab, !isPrint);
 	}
 
 	private void SaveSettings(AppSettings next)
