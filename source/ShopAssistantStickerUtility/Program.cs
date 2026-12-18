@@ -15,6 +15,7 @@ internal static class Program
 	private static void Main(string[] args)
 	{
 		string link = args.FirstOrDefault(StickerLink.IsLink);
+		string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShopAssistantStickerUtility", "settings.xml");
 		using Mutex mutex = new Mutex(initiallyOwned: true, SingleInstance.MutexName, out bool first);
 		if (!first && SingleInstance.Send(link ?? (StickerLink.Scheme + "://open")))
 		{
@@ -30,7 +31,11 @@ internal static class Program
 		}
 		Application.EnableVisualStyles();
 		Application.SetCompatibleTextRenderingDefault(defaultValue: false);
-		string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShopAssistantStickerUtility", "settings.xml");
+		// tpfsticker://review?print=1 and keytag?ro=…&print=1 print without showing the window.
+		if (MainWindow.IsQuickPrint(link) && QuickPrint(path, StickerLink.Parse(link)))
+		{
+			return;
+		}
 		MainWindow window = new MainWindow(new SettingsStore(path));
 		if (first)
 		{
@@ -40,7 +45,7 @@ internal static class Program
 				{
 					window.BeginInvoke((Action)delegate
 					{
-						window.OpenLink(message, bringToFront: true);
+						window.OpenLink(message, bringToFront: !MainWindow.IsQuickPrint(message));
 					});
 				}
 				catch (InvalidOperationException)
@@ -57,5 +62,36 @@ internal static class Program
 		}
 		Application.Run(window);
 		GC.KeepAlive(mutex);
+	}
+
+	// Prints one review sticker or key tag with the saved settings. Returns
+	// false when something is missing, so the window opens and says what to fix.
+	private static bool QuickPrint(string path, StickerLink link)
+	{
+		AppSettings settings;
+		try
+		{
+			settings = new SettingsStore(path).Load();
+		}
+		catch (Exception)
+		{
+			return false;
+		}
+		bool keyTag = link.Action == "keytag";
+		string number = link.Text("ro", 20);
+		LabelJob job = keyTag ? new LabelJob(settings.KeyTag ?? settings, number, keyTag: true) : new LabelJob(settings, null, review: true);
+		if ((keyTag ? number == null : string.IsNullOrWhiteSpace(settings.ReviewUrl)) || string.IsNullOrWhiteSpace(job.Profile.PrinterName))
+		{
+			return false;
+		}
+		try
+		{
+			StickerPrinter.Print(job);
+		}
+		catch (Exception ex)
+		{
+			MessageBox.Show("Could not print the " + (keyTag ? "key tag" : "review sticker") + ". " + ex.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+		}
+		return true;
 	}
 }

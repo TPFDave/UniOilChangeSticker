@@ -36,6 +36,12 @@ address, phone, logo and Google review link; you confirm before anything
 changes). Only one window opens; later clicks reuse it. The program
 still works on its own without ShopAssistant.
 
+The small star button beside Sticker printer in ShopAssistant prints one
+review sticker straight away without opening this window, and the small
+sticker button beside an RO number on the shop board prints that RO's
+key tag the same way (1.3.0 and later). If the review link or printer isn't set yet, the window opens
+and says what's missing.
+
 Printer defaults
 
 Key tags and generic parts stickers use the oil sticker printer and roll

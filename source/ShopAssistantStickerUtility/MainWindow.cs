@@ -776,9 +776,19 @@ internal sealed class MainWindow : Form
 			LinkOil(link);
 			break;
 		case "keytag":
+			if (link["print"] == "1")
+			{
+				QuickKeyTag(link, bringToFront);
+				break;
+			}
 			LinkKeyTag(link);
 			break;
 		case "review":
+			if (link["print"] == "1")
+			{
+				QuickReview(bringToFront);
+				break;
+			}
 			ShowPrint();
 			printReview.Focus();
 			ShowReview();
@@ -791,6 +801,64 @@ internal sealed class MainWindow : Form
 			SetStatus("This link needs a newer Sticker Utility. Download it again from ShopAssistant's Tools page.", error: true);
 			break;
 		}
+	}
+
+	// A link that prints a review sticker without opening the window.
+	internal static bool IsQuickPrint(string text)
+	{
+		StickerLink link = (text == null) ? null : StickerLink.Parse(text);
+		return link != null && (link.Action == "review" || link.Action == "keytag") && link["print"] == "1";
+	}
+
+	// One key tag from the sticker button beside an RO number on ShopAssistant's
+	// board. The window stays where it is unless something needs fixing.
+	private async void QuickKeyTag(StickerLink link, bool shown)
+	{
+		ShowPrint();
+		string number = link.Text("ro", 20);
+		if (number != null)
+		{
+			ro.Text = number;
+		}
+		ShowKey();
+		if (number == null || string.IsNullOrWhiteSpace(KeyJob().Profile.PrinterName))
+		{
+			if (!shown)
+			{
+				if (base.WindowState == FormWindowState.Minimized)
+				{
+					base.WindowState = FormWindowState.Normal;
+				}
+				Show();
+				Activate();
+			}
+			SetStatus((number == null) ? "Enter the repair order number first." : "Choose a printer and roll size in Settings for the key tag.", error: true);
+			return;
+		}
+		await Submit(KeyJob(), null);
+	}
+
+	// One review sticker from ShopAssistant's small sticker button. The window
+	// stays where it is unless something needs fixing.
+	private async void QuickReview(bool shown)
+	{
+		ShowPrint();
+		ShowReview();
+		if (string.IsNullOrWhiteSpace(settings.ReviewUrl) || string.IsNullOrWhiteSpace(ReviewJob().Profile.PrinterName))
+		{
+			if (!shown)
+			{
+				if (base.WindowState == FormWindowState.Minimized)
+				{
+					base.WindowState = FormWindowState.Normal;
+				}
+				Show();
+				Activate();
+			}
+			SetStatus(string.IsNullOrWhiteSpace(settings.ReviewUrl) ? "Add your Google review link in Settings, under Sticker defaults > Review sticker." : "Choose a printer and roll size in Settings for the review sticker.", error: true);
+			return;
+		}
+		await Submit(ReviewJob(), null);
 	}
 
 	private void LinkOil(StickerLink link)
