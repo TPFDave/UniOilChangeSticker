@@ -174,18 +174,6 @@ internal sealed class SettingsView : UserControl
 
 	private Control shopCard;
 
-	private Control printerCard;
-
-	private TableLayoutPanel saveBar;
-
-	private readonly FlowLayoutPanel sectionBar = new FlowLayoutPanel
-	{
-		AutoSize = true,
-		WrapContents = false
-	};
-
-	private string section = "Printer";
-
 	private Control reviewCard;
 
 	private LabelPreset reviewPreset;
@@ -230,29 +218,20 @@ internal sealed class SettingsView : UserControl
 			RowCount = 2,
 			Dock = DockStyle.Fill
 		};
-		// Sizes come from the controls (which Windows scales with the display),
-		// and only one section shows at a time, so nothing needs scrolling.
-		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 386f));
 		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-		tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+		tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 59f));
 		FlowLayoutPanel flowLayoutPanel = Theme.Column();
 		flowLayoutPanel.Padding = new Padding(17, 17, 8, 12);
+		Label label = Theme.Label("Settings", 22, bold: true);
+		label.Margin = new Padding(0, 0, 0, 14);
+		flowLayoutPanel.Controls.Add(label);
 		flowLayoutPanel.Controls.Add(BuildPresets());
-		sectionBar.Margin = new Padding(0, 0, 0, 10);
-		flowLayoutPanel.Controls.Add(sectionBar);
 		flowLayoutPanel.Controls.Add(reviewCard = BuildReview());
-		flowLayoutPanel.Controls.Add(printerCard = BuildPrinter());
+		flowLayoutPanel.Controls.Add(BuildPrinter());
 		flowLayoutPanel.Controls.Add(shopCard = BuildShop());
 		flowLayoutPanel.Controls.Add(packageCard = BuildPackages(settings));
-		foreach (Control card in new Control[4] { reviewCard, printerCard, shopCard, packageCard })
-		{
-			card.Margin = Padding.Empty;
-		}
-		scroll.AutoScroll = false;
-		scroll.AutoSize = true;
-		scroll.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-		scroll.Dock = DockStyle.None;
 		scroll.Controls.Add(flowLayoutPanel);
 		tableLayoutPanel.Controls.Add(scroll, 0, 0);
 		tableLayoutPanel.Controls.Add(BuildEditor(), 1, 0);
@@ -261,13 +240,12 @@ internal sealed class SettingsView : UserControl
 		{
 			control.MouseWheel += scroll.RouteWheel;
 		}
-		TableLayoutPanel tableLayoutPanel2 = saveBar = new TableLayoutPanel
+		TableLayoutPanel tableLayoutPanel2 = new TableLayoutPanel
 		{
 			ColumnCount = 2,
 			Dock = DockStyle.Fill,
-			AutoSize = true,
 			BackColor = Color.White,
-			Padding = new Padding(17, 10, 26, 10),
+			Padding = new Padding(26, 0, 26, 0),
 			Margin = Padding.Empty
 		};
 		tableLayoutPanel2.Paint += delegate(object sender, PaintEventArgs e)
@@ -275,14 +253,12 @@ internal sealed class SettingsView : UserControl
 			using Pen pen = new Pen(Theme.Border);
 			e.Graphics.DrawLine(pen, 0, 0, ((Control)sender).Width, 0);
 		};
-		tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+		tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 147f));
 		tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		Button button = Theme.Button("Save settings", primary: true);
-		button.AutoSize = true;
-		button.MinimumSize = new Size(130, 36);
-		button.Padding = new Padding(10, 0, 10, 0);
+		button.Width = 130;
 		button.Anchor = AnchorStyles.Left;
-		button.Margin = new Padding(0, 0, 16, 0);
+		button.Margin = Padding.Empty;
 		button.Click += delegate
 		{
 			Save();
@@ -395,7 +371,7 @@ internal sealed class SettingsView : UserControl
 	private Control BuildPresets()
 	{
 		FlowLayoutPanel flowLayoutPanel = Card("Sticker defaults");
-		flowLayoutPanel.Margin = new Padding(0, 0, 0, 10);
+		flowLayoutPanel.Margin = new Padding(0, 0, 0, 14);
 		FlowLayoutPanel flowLayoutPanel2 = new FlowLayoutPanel();
 		flowLayoutPanel2.AutoSize = true;
 		flowLayoutPanel2.WrapContents = false;
@@ -474,7 +450,9 @@ internal sealed class SettingsView : UserControl
 			control.Enabled = !inherit.Checked;
 		}
 		bool designed = flag || IsReview;
-		ShowSection(section);
+		shopCard.Visible = flag;
+		packageCard.Visible = flag;
+		reviewCard.Visible = IsReview;
 		help.Visible = designed;
 		tools.Visible = designed;
 		editor.Visible = designed;
@@ -544,85 +522,6 @@ internal sealed class SettingsView : UserControl
 		flowLayoutPanel.Controls.Add(flowLayoutPanel3);
 		flowLayoutPanel.Controls.Add(lockLogo);
 		return flowLayoutPanel;
-	}
-
-	// The sections that apply to the chosen sticker, as tabs; one card shows at a time.
-	private string[] Sections()
-	{
-		if (active == null)
-		{
-			return new string[3] { "Printer", "Shop details", "Packages" };
-		}
-		if (IsReview)
-		{
-			return new string[2] { "Review sticker", "Printer" };
-		}
-		return new string[1] { "Printer" };
-	}
-
-	// Room the page needs with its tallest section showing, beside a usable preview.
-	internal Size Needs(float scale)
-	{
-		string current = section;
-		Size most = Size.Empty;
-		Control[] cards = new Control[4] { reviewCard, printerCard, shopCard, packageCard };
-		bool barShown = sectionBar.Visible;
-		if (sectionBar.Controls.Count == 0)
-		{
-			sectionBar.Controls.Add(Theme.Button("Printer"));
-		}
-		sectionBar.Visible = true;
-		foreach (Control card in cards)
-		{
-			foreach (Control other in cards)
-			{
-				other.Visible = other == card;
-			}
-			Size size = scroll.GetPreferredSize(Size.Empty);
-			most = new Size(Math.Max(most.Width, size.Width), Math.Max(most.Height, size.Height));
-		}
-		sectionBar.Visible = barShown;
-		ShowSection(current);
-		int bar = saveBar.GetPreferredSize(Size.Empty).Height;
-		return new Size(most.Width + (int)(340f * scale), most.Height + bar);
-	}
-
-	private void ShowSection(string name)
-	{
-		string[] names = Sections();
-		if (Array.IndexOf(names, name) < 0)
-		{
-			name = names[0];
-		}
-		section = name;
-		sectionBar.SuspendLayout();
-		while (sectionBar.Controls.Count > 0)
-		{
-			sectionBar.Controls[0].Dispose();
-		}
-		if (names.Length > 1)
-		{
-			foreach (string item in names)
-			{
-				string target = item;
-				Button tab = Theme.Button(item, item == name);
-				tab.AutoSize = true;
-				tab.Height = 32;
-				tab.Padding = new Padding(6, 0, 6, 0);
-				tab.Margin = new Padding(0, 0, 6, 0);
-				tab.Click += delegate
-				{
-					ShowSection(target);
-				};
-				sectionBar.Controls.Add(tab);
-			}
-		}
-		sectionBar.Visible = names.Length > 1;
-		sectionBar.ResumeLayout(performLayout: true);
-		reviewCard.Visible = name == "Review sticker";
-		printerCard.Visible = name == "Printer";
-		shopCard.Visible = name == "Shop details";
-		packageCard.Visible = name == "Packages";
 	}
 
 	private FlowLayoutPanel BuildReview()
@@ -852,7 +751,6 @@ internal sealed class SettingsView : UserControl
 		flowLayoutPanel.Controls.Add(customSize);
 		orientation.Items.AddRange(new object[3] { "Use printer orientation", "Portrait", "Landscape" });
 		AddField(flowLayoutPanel, "Orientation", orientation);
-		narrowLeft.Margin = new Padding(0, 0, 0, 8);
 		flowLayoutPanel.Controls.Add(narrowLeft);
 		return flowLayoutPanel;
 	}
@@ -1047,7 +945,6 @@ internal sealed class SettingsView : UserControl
 			{
 				message.Text = "Enter a label for package " + (i + 1) + ".";
 				presets.SelectedIndex = 0;
-				ShowSection("Packages");
 				labels[i].Focus();
 				return;
 			}
@@ -1055,7 +952,6 @@ internal sealed class SettingsView : UserControl
 			{
 				message.Text = "Enter a positive whole number of miles for package " + (i + 1) + ".";
 				presets.SelectedIndex = 0;
-				ShowSection("Packages");
 				intervals[i].Focus();
 				return;
 			}
@@ -1071,7 +967,6 @@ internal sealed class SettingsView : UserControl
 		{
 			message.Text = reviewError;
 			presets.SelectedItem = reviewPreset;
-			ShowSection("Review sticker");
 			reviewUrl.Focus();
 			return;
 		}

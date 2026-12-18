@@ -207,22 +207,7 @@ internal static class Theme
 			BackColor = Forest;
 			Size = new Size(380, 44);
 			Margin = Padding.Empty;
-			AutoSize = true;
 			AccessibleName = "Shop Assistant " + subtitle;
-		}
-
-		// Sized from the text at the screen's scaling, so the subtitle is never cut off.
-		public override Size GetPreferredSize(Size proposedSize)
-		{
-			using Graphics graphics = CreateGraphics();
-			float scale = graphics.DpiX / 96f;
-			using Font name = new Font(FontName, 16f, FontStyle.Bold);
-			using Font small = new Font(FontName, 12f, FontStyle.Regular);
-			Size nameSize = TextRenderer.MeasureText(graphics, "Shop Assistant", name, Size.Empty, TextFormatFlags.NoPadding);
-			Size smallSize = TextRenderer.MeasureText(graphics, subtitle, small, Size.Empty, TextFormatFlags.NoPadding);
-			int width = (int)(34f * scale + 12f * scale + 8f * scale + 6f * scale) + nameSize.Width + smallSize.Width;
-			int height = Math.Max((int)(44f * scale), nameSize.Height + (int)(8f * scale));
-			return new Size(width, height);
 		}
 
 		protected override void OnPaint(PaintEventArgs e)

@@ -28,7 +28,7 @@ internal sealed class MainWindow : Form
 
 	private readonly TextBox odometer = new TextBox
 	{
-		Width = 300,
+		Width = 315,
 		MaxLength = 20,
 		AccessibleName = "Current mileage"
 	};
@@ -39,7 +39,7 @@ internal sealed class MainWindow : Form
 
 	private readonly TextBox ro = new TextBox
 	{
-		Width = 158,
+		Width = 168,
 		MaxLength = 20,
 		AccessibleName = "RO number"
 	};
@@ -55,12 +55,11 @@ internal sealed class MainWindow : Form
 
 	private readonly FlowLayoutPanel stores = Theme.Column();
 
-	// Two columns of cards; their sizes come from the controls, so nothing scrolls.
-	private readonly FlowLayoutPanel inputs = new FlowLayoutPanel
+	private readonly Panel inputs = new Panel
 	{
-		AutoSize = true,
-		WrapContents = false,
-		Margin = new Padding(0, 0, 16, 0)
+		Dock = DockStyle.Fill,
+		AutoScroll = true,
+		Margin = Padding.Empty
 	};
 
 	private readonly Label partsHint = Theme.Label("", 9);
@@ -101,15 +100,6 @@ internal sealed class MainWindow : Form
 
 	private SettingsView settingsView;
 
-	private readonly TableLayoutPanel header = new TableLayoutPanel
-	{
-		ColumnCount = 2,
-		Dock = DockStyle.Top,
-		Height = 72,
-		Padding = new Padding(26, 0, 26, 0),
-		BackColor = Theme.Forest
-	};
-
 	private bool printing;
 
 	internal MainWindow(SettingsStore store, Func<LabelJob, string> send = null)
@@ -136,13 +126,21 @@ internal sealed class MainWindow : Form
 		{
 		}
 		base.StartPosition = FormStartPosition.CenterScreen;
-		base.ClientSize = new Size(1180, 640);
+		base.ClientSize = new Size(906, Math.Max(520, Math.Min(700, Screen.PrimaryScreen.WorkingArea.Height - 48)));
+		MinimumSize = new Size(808, 554);
 		base.AutoScaleDimensions = new SizeF(96f, 96f);
 		base.AutoScaleMode = AutoScaleMode.Dpi;
 		Font = new Font("Segoe UI", 10f);
 		ForeColor = Theme.Ink;
 		BackColor = Theme.Background;
-		TableLayoutPanel tableLayoutPanel = header;
+		TableLayoutPanel tableLayoutPanel = new TableLayoutPanel
+		{
+			ColumnCount = 2,
+			Dock = DockStyle.Top,
+			Height = 72,
+			Padding = new Padding(26, 0, 26, 0),
+			BackColor = Theme.Forest
+		};
 		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 		Theme.Brand brand = new Theme.Brand("Sticker Utility");
@@ -198,13 +196,14 @@ internal sealed class MainWindow : Form
 	private void BuildPrintPanel()
 	{
 		printPanel.Padding = new Padding(26, 24, 26, 24);
-		printPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+		printPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 365f));
 		printPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		printPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-		FlowLayoutPanel flowLayoutPanel = Card("Oil change sticker");
-		flowLayoutPanel.Margin = new Padding(0, 0, 14, 0);
+		FlowLayoutPanel flowLayoutPanel = Theme.Column();
+		flowLayoutPanel.Margin = new Padding(0, 0, 16, 0);
+		flowLayoutPanel.Controls.Add(Theme.Label("Print a sticker", 22, bold: true));
 		Label label = Theme.Label("Current mileage", 10, bold: true);
-		label.Margin = new Padding(0, 0, 0, 4);
+		label.Margin = new Padding(0, 10, 0, 4);
 		odometer.Font = new Font("Segoe UI", 17f);
 		odometer.Margin = Padding.Empty;
 		odometer.TextChanged += delegate
@@ -229,7 +228,7 @@ internal sealed class MainWindow : Form
 		{
 			RadioButton choice = new RadioButton
 			{
-				Width = 300,
+				Width = 329,
 				Height = 26,
 				AutoEllipsis = true,
 				UseMnemonic = false,
@@ -249,18 +248,16 @@ internal sealed class MainWindow : Form
 			packages[i] = choice;
 			flowLayoutPanel.Controls.Add(choice);
 		}
-		print.Width = 300;
+		print.Width = 315;
 		print.Height = 40;
-		print.Margin = new Padding(0, 8, 0, 8);
+		print.Margin = new Padding(0, 8, 0, 0);
 		print.Click += async delegate
 		{
 			await SubmitOil();
 		};
 		flowLayoutPanel.Controls.Add(print);
-		FlowLayoutPanel side = Theme.Column();
-		BuildQuickPrint(side);
+		BuildQuickPrint(flowLayoutPanel);
 		inputs.Controls.Add(flowLayoutPanel);
-		inputs.Controls.Add(side);
 		printPanel.Controls.Add(inputs, 0, 0);
 		TableLayoutPanel tableLayoutPanel = new TableLayoutPanel();
 		tableLayoutPanel.ColumnCount = 1;
@@ -270,18 +267,10 @@ internal sealed class MainWindow : Form
 		Theme.Card(tableLayoutPanel);
 		tableLayoutPanel.Margin = Padding.Empty;
 		TableLayoutPanel tableLayoutPanel2 = tableLayoutPanel;
-		tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 		tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 		tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 		tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-		// Long messages wrap inside the card instead of widening it.
-		tableLayoutPanel2.Resize += delegate
-		{
-			int inner = Math.Max(50, tableLayoutPanel2.ClientSize.Width - tableLayoutPanel2.Padding.Horizontal);
-			status.MaximumSize = new Size(inner, 0);
-			destination.MaximumSize = new Size(inner, 0);
-		};
 		tableLayoutPanel2.Controls.Add(previewTitle, 0, 0);
 		tableLayoutPanel2.Controls.Add(preview, 0, 1);
 		destination.ForeColor = Theme.Muted;
@@ -295,11 +284,9 @@ internal sealed class MainWindow : Form
 
 	private void BuildQuickPrint(FlowLayoutPanel editor)
 	{
-		FlowLayoutPanel keyCard = Card("Key tag");
-		editor.Controls.Add(keyCard);
 		Label label = Theme.Label("RO number", 10, bold: true);
-		label.Margin = new Padding(0, 0, 0, 4);
-		keyCard.Controls.Add(label);
+		label.Margin = new Padding(0, 17, 0, 4);
+		editor.Controls.Add(label);
 		FlowLayoutPanel flowLayoutPanel = new FlowLayoutPanel();
 		flowLayoutPanel.AutoSize = true;
 		flowLayoutPanel.WrapContents = false;
@@ -320,7 +307,7 @@ internal sealed class MainWindow : Form
 			SetStatus("");
 			ShowKey();
 		};
-		printKey.Width = 134;
+		printKey.Width = 139;
 		printKey.Height = 38;
 		printKey.Margin = Padding.Empty;
 		printKey.Click += async delegate
@@ -337,21 +324,19 @@ internal sealed class MainWindow : Form
 			}
 		};
 		flowLayoutPanel2.Controls.AddRange(new Control[2] { ro, printKey });
-		flowLayoutPanel2.Margin = new Padding(0, 0, 0, 8);
-		keyCard.Controls.Add(flowLayoutPanel2);
-		FlowLayoutPanel partsCard = Card("Parts stickers");
-		partsCard.Margin = new Padding(0, 12, 0, 0);
-		editor.Controls.Add(partsCard);
-		Control label2 = partsCard.Controls[0];
+		editor.Controls.Add(flowLayoutPanel2);
+		Label label2 = Theme.Label("Parts stickers", 10, bold: true);
+		label2.Margin = new Padding(0, 17, 0, 3);
+		editor.Controls.Add(label2);
 		partsHint.ForeColor = Theme.Muted;
 		partsHint.Margin = new Padding(0, 0, 0, 7);
-		partsCard.Controls.Add(partsHint);
+		editor.Controls.Add(partsHint);
 		LabelPreset[] array = settings.Generic.Buttons(settings);
 		for (int i = 0; i < array.Length; i++)
 		{
 			int index = i;
 			Button button = Theme.Button(array[index].ButtonText);
-			button.Width = 96;
+			button.Width = 101;
 			button.Margin = new Padding(0, 0, (index != 2) ? 6 : 0, 0);
 			button.MouseEnter += delegate
 			{
@@ -372,14 +357,8 @@ internal sealed class MainWindow : Form
 			};
 			parts.Controls.Add(button);
 		}
-		parts.Margin = new Padding(0, 0, 0, 8);
-		partsCard.Controls.Add(parts);
-		// The store list opens over the cards below instead of pushing them down.
-		stores.Visible = false;
-		stores.WrapContents = true;
-		Theme.Card(stores);
-		stores.Padding = new Padding(1);
-		content.Controls.Add(stores);
+		editor.Controls.Add(parts);
+		editor.Controls.Add(stores);
 		BuildReview(editor);
 		inputs.MouseMove += delegate
 		{
@@ -407,23 +386,11 @@ internal sealed class MainWindow : Form
 		};
 	}
 
-	private static FlowLayoutPanel Card(string title)
+	private void BuildReview(FlowLayoutPanel editor)
 	{
-		FlowLayoutPanel card = Theme.Column(330);
-		card.Padding = new Padding(15, 12, 15, 6);
-		Theme.Card(card);
-		Label label = Theme.Label(title, 13, bold: true);
-		label.Margin = new Padding(0, 0, 0, 8);
-		card.Controls.Add(label);
-		return card;
-	}
-
-	private void BuildReview(FlowLayoutPanel side)
-	{
-		FlowLayoutPanel editor = Card("Review sticker");
-		editor.Margin = new Padding(0, 12, 0, 0);
-		side.Controls.Add(editor);
-		Control label = editor.Controls[0];
+		Label label = Theme.Label("Review sticker", 10, bold: true);
+		label.Margin = new Padding(0, 17, 0, 3);
+		editor.Controls.Add(label);
 		reviewHint.ForeColor = Theme.Muted;
 		reviewHint.Margin = new Padding(0, 0, 0, 7);
 		editor.Controls.Add(reviewHint);
@@ -433,13 +400,12 @@ internal sealed class MainWindow : Form
 			WrapContents = false,
 			Margin = Padding.Empty
 		};
-		printReview.Width = 170;
+		printReview.Width = 180;
 		printReview.Margin = new Padding(0, 0, 8, 0);
 		Label times = Theme.Label("Copies", 9, bold: true);
 		times.Margin = new Padding(0, 9, 6, 0);
 		reviewCopies.Font = new Font(Theme.FontName, 12f);
 		reviewCopies.Margin = new Padding(0, 2, 0, 0);
-		row.Margin = new Padding(0, 0, 0, 8);
 		row.Controls.AddRange(new Control[3] { printReview, times, reviewCopies });
 		editor.Controls.Add(row);
 		EventHandler show = delegate
@@ -549,19 +515,7 @@ internal sealed class MainWindow : Form
 			};
 			stores.Controls.Add(button);
 		}
-		Control anchor = parts.Controls[index];
-		stores.MaximumSize = new Size(0, Math.Max(anchor.Height, content.ClientSize.Height - 8));
 		stores.ResumeLayout(performLayout: true);
-		Size size = stores.GetPreferredSize(Size.Empty);
-		Point below = content.PointToClient(parts.PointToScreen(new Point(0, parts.Height + 2)));
-		if (below.Y + size.Height > content.ClientSize.Height)
-		{
-			below.Y = Math.Max(0, content.ClientSize.Height - size.Height - 4);
-		}
-		stores.Location = below;
-		stores.Size = size;
-		stores.Visible = settings.Stores.Length > 0;
-		stores.BringToFront();
 	}
 
 	private void CloseStores()
@@ -570,7 +524,6 @@ internal sealed class MainWindow : Form
 		{
 			parts.Controls[openMenu].BackColor = Color.White;
 			openMenu = -1;
-			stores.Visible = false;
 			while (stores.Controls.Count > 0)
 			{
 				stores.Controls[0].Dispose();
@@ -625,56 +578,11 @@ internal sealed class MainWindow : Form
 			}
 			printPanel.Hide();
 			settingsView.Show();
-			Size needs = settingsView.Needs(Scale96);
-			FitWindow(new Size(needs.Width, needs.Height + header.Height));
 			settingsView.BringToFront();
 			settingsView.SetOdometer(Mileage.TryRead(odometer.Text, out var miles) ? new int?(miles) : null);
 			SetTab(isPrint: false);
 			base.AcceptButton = null;
 			settingsView.SelectFirst();
-		}
-	}
-
-	protected override void OnLoad(EventArgs e)
-	{
-		base.OnLoad(e);
-		FitWindow(PrintNeeds());
-	}
-
-	private float Scale96
-	{
-		get
-		{
-			using Graphics graphics = CreateGraphics();
-			return graphics.DpiX / 96f;
-		}
-	}
-
-	// Room the print page needs: both columns of cards beside a usable preview.
-	private Size PrintNeeds()
-	{
-		float scale = Scale96;
-		Size cards = inputs.GetPreferredSize(Size.Empty);
-		int width = printPanel.Padding.Horizontal + cards.Width + inputs.Margin.Horizontal + (int)(320f * scale);
-		int height = header.Height + printPanel.Padding.Vertical + cards.Height;
-		return new Size(width, height);
-	}
-
-	// Grows the window (up to the screen) so the page fits without scrolling,
-	// and keeps it from being made smaller than that.
-	private void FitWindow(Size client)
-	{
-		Size frame = Size - ClientSize;
-		Rectangle screen = Screen.FromControl(this).WorkingArea;
-		Size needed = new Size(Math.Min(client.Width + frame.Width, screen.Width), Math.Min(client.Height + frame.Height, screen.Height));
-		Size minimum = new Size(Math.Max(MinimumSize.Width, needed.Width), Math.Max(MinimumSize.Height, needed.Height));
-		MinimumSize = minimum;
-		if (WindowState == FormWindowState.Normal && (Width < minimum.Width || Height < minimum.Height))
-		{
-			Rectangle bounds = new Rectangle(Location, new Size(Math.Max(Width, minimum.Width), Math.Max(Height, minimum.Height)));
-			bounds.X = Math.Max(screen.Left, Math.Min(bounds.X, screen.Right - bounds.Width));
-			bounds.Y = Math.Max(screen.Top, Math.Min(bounds.Y, screen.Bottom - bounds.Height));
-			Bounds = bounds;
 		}
 	}
 
@@ -800,7 +708,6 @@ internal sealed class MainWindow : Form
 		}
 		printing = true;
 		Panel panel = inputs;
-		stores.Enabled = false;
 		Button button = settingsTab;
 		bool flag2 = (printTab.Enabled = false);
 		bool enabled = (button.Enabled = flag2);
@@ -822,7 +729,6 @@ internal sealed class MainWindow : Form
 		}
 		finally
 		{
-			stores.Enabled = true;
 			Panel panel2 = inputs;
 			Button button2 = settingsTab;
 			bool flag5 = (printTab.Enabled = true);
