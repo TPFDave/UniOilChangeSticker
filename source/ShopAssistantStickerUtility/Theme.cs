@@ -39,6 +39,44 @@ internal static class Theme
 
 	internal const string FontName = "Segoe UI";
 
+	// Windows display scaling (1.5 at 150%). Fonts grow with it on their own;
+	// sizes given in pixels are multiplied by it so text is never cut off.
+	internal static readonly float Factor = ReadFactor();
+
+	private static float ReadFactor()
+	{
+		try
+		{
+			using Graphics graphics = Graphics.FromHwnd(IntPtr.Zero);
+			return Math.Max(1f, graphics.DpiX / 96f);
+		}
+		catch (Exception)
+		{
+			return 1f;
+		}
+	}
+
+	// Makes a scrolling column exactly as wide as what it holds plus its scroll bar,
+	// so nothing is cut off at the side.
+	internal static void FitColumn(TableLayoutPanel table, int column, ScrollableControl scroller)
+	{
+		if (scroller.Controls.Count == 0)
+		{
+			return;
+		}
+		Control inner = scroller.Controls[0];
+		int width = inner.Left + inner.GetPreferredSize(Size.Empty).Width + inner.Margin.Right + scroller.Padding.Horizontal + SystemInformation.VerticalScrollBarWidth + 2;
+		table.ColumnStyles[column] = new ColumnStyle(SizeType.Absolute, width);
+	}
+
+	internal static void ScaleToScreen(Control control)
+	{
+		if (Factor > 1.01f)
+		{
+			control.Scale(new SizeF(Factor, Factor));
+		}
+	}
+
 	internal static Label Label(string text, int size, bool bold = false)
 	{
 		return new Label
@@ -63,7 +101,10 @@ internal static class Theme
 			ForeColor = primary ? Color.White : Ink,
 			Font = new Font(FontName, 10f, FontStyle.Bold),
 			Cursor = Cursors.Hand,
-			UseVisualStyleBackColor = false
+			UseVisualStyleBackColor = false,
+			// Never narrower than its text; widths set in code are the minimum.
+			AutoSize = true,
+			AutoSizeMode = AutoSizeMode.GrowOnly
 		};
 		button.FlatAppearance.BorderColor = primary ? Accent : Border;
 		button.FlatAppearance.BorderSize = 1;
@@ -85,7 +126,9 @@ internal static class Theme
 			Font = new Font(FontName, 10f, FontStyle.Bold),
 			Cursor = Cursors.Hand,
 			UseVisualStyleBackColor = false,
-			Margin = new Padding(4, 0, 0, 0)
+			Margin = new Padding(4, 0, 0, 0),
+			AutoSize = true,
+			AutoSizeMode = AutoSizeMode.GrowOnly
 		};
 		button.FlatAppearance.BorderSize = 0;
 		button.FlatAppearance.MouseOverBackColor = ForestHover;
@@ -207,7 +250,22 @@ internal static class Theme
 			BackColor = Forest;
 			Size = new Size(380, 44);
 			Margin = Padding.Empty;
+			AutoSize = true;
 			AccessibleName = "Shop Assistant " + subtitle;
+		}
+
+		// Sized from the text at the screen's scaling, so the subtitle is never cut off.
+		public override Size GetPreferredSize(Size proposedSize)
+		{
+			using Graphics graphics = CreateGraphics();
+			float scale = graphics.DpiX / 96f;
+			using Font name = new Font(FontName, 16f, FontStyle.Bold);
+			using Font small = new Font(FontName, 12f, FontStyle.Regular);
+			Size nameSize = TextRenderer.MeasureText(graphics, "Shop Assistant", name, Size.Empty, TextFormatFlags.NoPadding);
+			Size smallSize = TextRenderer.MeasureText(graphics, subtitle, small, Size.Empty, TextFormatFlags.NoPadding);
+			int width = (int)(60f * scale) + nameSize.Width + smallSize.Width;
+			int height = Math.Max((int)(44f * scale), nameSize.Height + (int)(8f * scale));
+			return new Size(width, height);
 		}
 
 		protected override void OnPaint(PaintEventArgs e)

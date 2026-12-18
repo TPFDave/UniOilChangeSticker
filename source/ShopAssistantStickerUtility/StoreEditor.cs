@@ -21,8 +21,7 @@ internal sealed class StoreEditor : Form
 		base.FormBorderStyle = FormBorderStyle.FixedDialog;
 		base.MinimizeBox = (base.MaximizeBox = false);
 		base.ShowInTaskbar = false;
-		base.AutoScaleDimensions = new SizeF(96f, 96f);
-		base.AutoScaleMode = AutoScaleMode.Dpi;
+		base.AutoScaleMode = AutoScaleMode.None;
 		Font = new Font("Segoe UI", 10f);
 		BackColor = Theme.Background;
 		base.ClientSize = new Size(396, 384);
@@ -61,7 +60,11 @@ internal sealed class StoreEditor : Form
 		base.Controls.AddRange(new Control[7] { label, label2, panel, error, button, button2, button3 });
 		base.AcceptButton = button3;
 		base.CancelButton = button2;
+		Theme.ScaleToScreen(this);
+		scaled = true;
 	}
+
+	private bool scaled;
 
 	private TextBox AddRow(PartsStore store)
 	{
@@ -86,6 +89,10 @@ internal sealed class StoreEditor : Form
 			row.Dispose();
 		};
 		row.Controls.AddRange(new Control[2] { textBox2, button });
+		if (scaled)
+		{
+			Theme.ScaleToScreen(row);
+		}
 		rows.Controls.Add(row);
 		return textBox2;
 	}

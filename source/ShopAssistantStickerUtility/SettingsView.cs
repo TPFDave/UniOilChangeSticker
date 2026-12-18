@@ -74,6 +74,8 @@ internal sealed class SettingsView : UserControl
 
 	private readonly Action<AppSettings> save;
 
+	private TableLayoutPanel layout;
+
 	private readonly TextBox shopName = Input(90);
 
 	private readonly TextBox address = Multiline(160, 56);
@@ -212,16 +214,16 @@ internal sealed class SettingsView : UserControl
 	{
 		this.save = save;
 		draft = settings.Draft();
-		TableLayoutPanel tableLayoutPanel = new TableLayoutPanel
+		TableLayoutPanel tableLayoutPanel = layout = new TableLayoutPanel
 		{
 			ColumnCount = 2,
 			RowCount = 2,
 			Dock = DockStyle.Fill
 		};
-		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 386f));
+		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-		tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 59f));
+		tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 		FlowLayoutPanel flowLayoutPanel = Theme.Column();
 		flowLayoutPanel.Padding = new Padding(17, 17, 8, 12);
 		Label label = Theme.Label("Settings", 22, bold: true);
@@ -245,7 +247,8 @@ internal sealed class SettingsView : UserControl
 			ColumnCount = 2,
 			Dock = DockStyle.Fill,
 			BackColor = Color.White,
-			Padding = new Padding(26, 0, 26, 0),
+			AutoSize = true,
+			Padding = new Padding(17, 10, 26, 10),
 			Margin = Padding.Empty
 		};
 		tableLayoutPanel2.Paint += delegate(object sender, PaintEventArgs e)
@@ -253,12 +256,12 @@ internal sealed class SettingsView : UserControl
 			using Pen pen = new Pen(Theme.Border);
 			e.Graphics.DrawLine(pen, 0, 0, ((Control)sender).Width, 0);
 		};
-		tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 147f));
+		tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 		tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		Button button = Theme.Button("Save settings", primary: true);
 		button.Width = 130;
 		button.Anchor = AnchorStyles.Left;
-		button.Margin = Padding.Empty;
+		button.Margin = new Padding(0, 0, 16, 0);
 		button.Click += delegate
 		{
 			Save();
@@ -345,6 +348,11 @@ internal sealed class SettingsView : UserControl
 			RefreshGeometry();
 		};
 		PopulatePresets(0);
+	}
+
+	internal void FitColumns()
+	{
+		Theme.FitColumn(layout, 0, scroll);
 	}
 
 	internal void SetOdometer(int? mileage)
