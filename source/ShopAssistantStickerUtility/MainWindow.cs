@@ -126,10 +126,9 @@ internal sealed class MainWindow : Form
 		{
 		}
 		base.StartPosition = FormStartPosition.CenterScreen;
-		base.ClientSize = new Size(906, Math.Max(520, Math.Min(700, Screen.PrimaryScreen.WorkingArea.Height - 48)));
-		MinimumSize = new Size(808, 554);
-		base.AutoScaleDimensions = new SizeF(96f, 96f);
-		base.AutoScaleMode = AutoScaleMode.Dpi;
+		// Scaled by hand below (Theme.ScaleToScreen), so pages built later match.
+		base.AutoScaleMode = AutoScaleMode.None;
+		base.ClientSize = new Size(906, 700);
 		Font = new Font("Segoe UI", 10f);
 		ForeColor = Theme.Ink;
 		BackColor = Theme.Background;
@@ -180,6 +179,11 @@ internal sealed class MainWindow : Form
 		{
 			SetStatus("Choose a label printer and roll size in Settings to get started.");
 		}
+		Theme.ScaleToScreen(this);
+		Theme.FitColumn(printPanel, 0, inputs);
+		MinimumSize = new Size((int)(808f * Theme.Factor), (int)(554f * Theme.Factor));
+		Rectangle screen = Screen.PrimaryScreen.WorkingArea;
+		base.ClientSize = new Size(Math.Min(base.ClientSize.Width, screen.Width - 40), Math.Min(base.ClientSize.Height, screen.Height - 48));
 		base.Shown += delegate
 		{
 			if (loadError == null && !store.HasSettings)
@@ -196,7 +200,7 @@ internal sealed class MainWindow : Form
 	private void BuildPrintPanel()
 	{
 		printPanel.Padding = new Padding(26, 24, 26, 24);
-		printPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 365f));
+		printPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 		printPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 		printPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 		FlowLayoutPanel flowLayoutPanel = Theme.Column();
@@ -228,9 +232,8 @@ internal sealed class MainWindow : Form
 		{
 			RadioButton choice = new RadioButton
 			{
-				Width = 329,
-				Height = 26,
-				AutoEllipsis = true,
+				AutoSize = true,
+				MinimumSize = new Size(300, 26),
 				UseMnemonic = false,
 				Margin = Padding.Empty
 			};
@@ -570,6 +573,8 @@ internal sealed class MainWindow : Form
 				{
 					Dock = DockStyle.Fill
 				};
+				Theme.ScaleToScreen(settingsView);
+				settingsView.FitColumns();
 				content.Controls.Add(settingsView);
 			}
 			else
