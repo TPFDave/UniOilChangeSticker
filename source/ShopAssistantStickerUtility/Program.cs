@@ -15,6 +15,12 @@ internal static class Program
 	private static void Main(string[] args)
 	{
 		string link = args.FirstOrDefault(StickerLink.IsLink);
+		// A double-clicked setup file (1.4.0) goes to the window as an import.
+		string setupFile = (link == null) ? args.FirstOrDefault(SetupShare.IsSetupFile) : null;
+		if (setupFile != null)
+		{
+			link = SetupShare.FilePrefix + Path.GetFullPath(setupFile);
+		}
 		string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShopAssistantStickerUtility", "settings.xml");
 		using Mutex mutex = new Mutex(initiallyOwned: true, SingleInstance.MutexName, out bool first);
 		if (!first && SingleInstance.Send(link ?? (StickerLink.Scheme + "://open")))
