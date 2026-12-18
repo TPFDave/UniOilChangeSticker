@@ -4,4 +4,4 @@ using System.Runtime.CompilerServices;
 [assembly: AssemblyTitle("Shop Assistant Sticker Utility")]
 [assembly: AssemblyProduct("Shop Assistant Sticker Utility")]
 [assembly: AssemblyDescription("Print oil change reminders, parts stickers and fold-over key tags.")]
-[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyVersion("1.3.0.0")]

@@ -779,6 +779,11 @@ internal sealed class MainWindow : Form
 			LinkKeyTag(link);
 			break;
 		case "review":
+			if (link["print"] == "1")
+			{
+				QuickReview(bringToFront);
+				break;
+			}
 			ShowPrint();
 			printReview.Focus();
 			ShowReview();
@@ -791,6 +796,36 @@ internal sealed class MainWindow : Form
 			SetStatus("This link needs a newer Sticker Utility. Download it again from ShopAssistant's Tools page.", error: true);
 			break;
 		}
+	}
+
+	// A link that prints a review sticker without opening the window.
+	internal static bool IsQuickPrint(string text)
+	{
+		StickerLink link = (text == null) ? null : StickerLink.Parse(text);
+		return link != null && link.Action == "review" && link["print"] == "1";
+	}
+
+	// One review sticker from ShopAssistant's small sticker button. The window
+	// stays where it is unless something needs fixing.
+	private async void QuickReview(bool shown)
+	{
+		ShowPrint();
+		ShowReview();
+		if (string.IsNullOrWhiteSpace(settings.ReviewUrl) || string.IsNullOrWhiteSpace(ReviewJob().Profile.PrinterName))
+		{
+			if (!shown)
+			{
+				if (base.WindowState == FormWindowState.Minimized)
+				{
+					base.WindowState = FormWindowState.Normal;
+				}
+				Show();
+				Activate();
+			}
+			SetStatus(string.IsNullOrWhiteSpace(settings.ReviewUrl) ? "Add your Google review link in Settings, under Sticker defaults > Review sticker." : "Choose a printer and roll size in Settings for the review sticker.", error: true);
+			return;
+		}
+		await Submit(ReviewJob(), null);
 	}
 
 	private void LinkOil(StickerLink link)
