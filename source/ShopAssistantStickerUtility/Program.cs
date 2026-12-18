@@ -31,8 +31,8 @@ internal static class Program
 		}
 		Application.EnableVisualStyles();
 		Application.SetCompatibleTextRenderingDefault(defaultValue: false);
-		// tpfsticker://review?print=1 prints one review sticker without showing the window.
-		if (MainWindow.IsQuickPrint(link) && QuickReview(path))
+		// tpfsticker://review?print=1 and keytag?ro=…&print=1 print without showing the window.
+		if (MainWindow.IsQuickPrint(link) && QuickPrint(path, StickerLink.Parse(link)))
 		{
 			return;
 		}
@@ -64,9 +64,9 @@ internal static class Program
 		GC.KeepAlive(mutex);
 	}
 
-	// Prints one review sticker with the saved settings. Returns false when
-	// something is missing, so the window opens and says what to fix.
-	private static bool QuickReview(string path)
+	// Prints one review sticker or key tag with the saved settings. Returns
+	// false when something is missing, so the window opens and says what to fix.
+	private static bool QuickPrint(string path, StickerLink link)
 	{
 		AppSettings settings;
 		try
@@ -77,8 +77,10 @@ internal static class Program
 		{
 			return false;
 		}
-		LabelJob job = new LabelJob(settings, null, review: true);
-		if (string.IsNullOrWhiteSpace(settings.ReviewUrl) || string.IsNullOrWhiteSpace(job.Profile.PrinterName))
+		bool keyTag = link.Action == "keytag";
+		string number = link.Text("ro", 20);
+		LabelJob job = keyTag ? new LabelJob(settings.KeyTag ?? settings, number, keyTag: true) : new LabelJob(settings, null, review: true);
+		if ((keyTag ? number == null : string.IsNullOrWhiteSpace(settings.ReviewUrl)) || string.IsNullOrWhiteSpace(job.Profile.PrinterName))
 		{
 			return false;
 		}
@@ -88,7 +90,7 @@ internal static class Program
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show("Could not print the review sticker. " + ex.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+			MessageBox.Show("Could not print the " + (keyTag ? "key tag" : "review sticker") + ". " + ex.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
 		}
 		return true;
 	}

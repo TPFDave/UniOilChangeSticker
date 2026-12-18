@@ -776,6 +776,11 @@ internal sealed class MainWindow : Form
 			LinkOil(link);
 			break;
 		case "keytag":
+			if (link["print"] == "1")
+			{
+				QuickKeyTag(link, bringToFront);
+				break;
+			}
 			LinkKeyTag(link);
 			break;
 		case "review":
@@ -802,7 +807,35 @@ internal sealed class MainWindow : Form
 	internal static bool IsQuickPrint(string text)
 	{
 		StickerLink link = (text == null) ? null : StickerLink.Parse(text);
-		return link != null && link.Action == "review" && link["print"] == "1";
+		return link != null && (link.Action == "review" || link.Action == "keytag") && link["print"] == "1";
+	}
+
+	// One key tag from the sticker button beside an RO number on ShopAssistant's
+	// board. The window stays where it is unless something needs fixing.
+	private async void QuickKeyTag(StickerLink link, bool shown)
+	{
+		ShowPrint();
+		string number = link.Text("ro", 20);
+		if (number != null)
+		{
+			ro.Text = number;
+		}
+		ShowKey();
+		if (number == null || string.IsNullOrWhiteSpace(KeyJob().Profile.PrinterName))
+		{
+			if (!shown)
+			{
+				if (base.WindowState == FormWindowState.Minimized)
+				{
+					base.WindowState = FormWindowState.Normal;
+				}
+				Show();
+				Activate();
+			}
+			SetStatus((number == null) ? "Enter the repair order number first." : "Choose a printer and roll size in Settings for the key tag.", error: true);
+			return;
+		}
+		await Submit(KeyJob(), null);
 	}
 
 	// One review sticker from ShopAssistant's small sticker button. The window

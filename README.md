@@ -2,7 +2,7 @@
 
 A standalone Windows program that prints oil change reminders, parts stickers (Return, Core, Warranty, with store labels), fold-over key tags and review stickers with a QR code to your Google review page on a label printer such as a DYMO. It works offline and needs no installer.
 
-ShopAssistant can open it ready to print through `tpfsticker://` links (`oil`, `keytag`, `review`, `shop`); a second link reuses the open window. `tpfsticker://review?print=1` (1.3.0) prints one review sticker without showing the window.
+ShopAssistant can open it ready to print through `tpfsticker://` links (`oil`, `keytag`, `review`, `shop`); a second link reuses the open window. `tpfsticker://review?print=1` and `tpfsticker://keytag?ro=…&print=1` (1.3.0) print one review sticker or key tag without showing the window.
 
 ## Download
 
