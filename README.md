@@ -6,7 +6,9 @@ ShopAssistant can open it ready to print through `tpfsticker://` links (`oil`, `
 
 ## Download
 
-Download `ShopAssistantStickerUtility.exe` and double-click it to run. See `GettingStarted.txt` for setup and printing steps.
+Get `ShopAssistantStickerSetup.exe` from the [latest release](https://github.com/TPFDave/UniOilChangeSticker/releases/latest) and double-click it. It installs the program for the current Windows user (no administrator password), registers the `tpfsticker://` link ShopAssistant uses, adds **Sticker Utility** to the Start menu and an uninstaller under Settings → Apps. See `GettingStarted.txt` for setup and printing steps.
+
+`ShopAssistantStickerUtility.exe` on its own (in the release and at the top of this repo) still runs without installing; ShopAssistant's buttons only open it after the installer, or the older `SetUpStickerPrinter.cmd`, has run.
 
 Settings are saved separately for each Windows user in `%LOCALAPPDATA%\ShopAssistantStickerUtility\settings.xml`.
 
@@ -20,4 +22,8 @@ To build it, install the .NET SDK and run this in `source/`:
 dotnet build -c Release
 ```
 
-The program appears in `source/bin/Release/net48/`. Copy it to the top of the repo to publish it; ShopAssistant's **Tools → Download** takes it from the `main` branch.
+The program appears in `source/bin/Release/net48/`.
+
+GitHub Actions (`.github/workflows/build.yml`) builds the program and the installer (`installer/ShopAssistantStickerSetup.iss`, Inno Setup) on every push. On `main` it publishes them as release `v<version>`, using the version in `source/Properties/AssemblyInfo.cs`. To release a new version, bump the three version lines there and `app.manifest`, and copy the built program to the top of the repo for older ShopAssistant versions that download it from `main`.
+
+The program carries publisher and version details (TPF Auto Services) and is built from this source in the open, which makes antivirus less likely to flag it. It isn't code-signed yet; until it is, a new version can still be flagged, and a flagged file can be reported to Microsoft as a false alarm at https://www.microsoft.com/wdsi/filesubmission (choose Software developer).

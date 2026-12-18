@@ -3,7 +3,9 @@ Shop Assistant Sticker Utility
 
 Getting started
 
-1. Extract the ZIP and open ShopAssistantStickerUtility.exe.
+1. Run ShopAssistantStickerSetup.exe from ShopAssistant's Tools page. It
+   installs the program for your Windows user (no administrator password)
+   and opens it. Find it later under Start → Sticker Utility.
 2. Settings opens on your first visit. Select the printer, label size and
    orientation for your roll. Install the Windows printer driver first if
    the printer is missing.
@@ -29,7 +31,7 @@ stickers print as many as Copies says).
 
 From ShopAssistant
 
-If you ran SetUpStickerPrinter from ShopAssistant's Tools page, buttons
+Once the setup has run (or the older SetUpStickerPrinter file), buttons
 in ShopAssistant open this program ready to print: Oil sticker and Key
 tag on a board card, and Send shop details on the Tools page (shop name,
 address, phone, logo and Google review link; you confirm before anything
@@ -51,6 +53,9 @@ uncheck the shared printer option, choose the new settings and save.
 
 The mouse wheel scrolls the settings page. Use clicks or the keyboard to
 change dropdowns and dimensions.
+
+To remove it, use Settings → Apps → Installed apps → Shop Assistant
+Sticker Utility. Your settings are kept.
 
 Your setup is saved separately for each Windows user in
 %LOCALAPPDATA%\ShopAssistantStickerUtility\settings.xml.

@@ -1,0 +1,66 @@
+# Builds the Sticker Utility and its installer from the source on every push,
+# so anyone (and any antivirus or signing service) can see the download comes
+# from this code. On main it also publishes them as a GitHub release, which is
+# where ShopAssistant's Tools → Download gets the installer:
+#   https://github.com/TPFDave/UniOilChangeSticker/releases/latest/download/ShopAssistantStickerSetup.exe
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: version
+        shell: pwsh
+        run: |
+          $line = Select-String -Path source/Properties/AssemblyInfo.cs -Pattern 'AssemblyInformationalVersion\("([^"]+)"\)'
+          $v = $line.Matches[0].Groups[1].Value
+          if (-not $v) { throw "No AssemblyInformationalVersion in AssemblyInfo.cs" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v"
+
+      - name: Build the program
+        run: dotnet build source -c Release
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" installer/ShopAssistantStickerSetup.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item source/bin/Release/net48/ShopAssistantStickerUtility.exe dist/
+          Copy-Item GettingStarted.txt dist/
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShopAssistantStickerUtility-${{ steps.version.outputs.version }}
+          path: dist/
+
+      - name: Publish the release
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $tag = "v$env:VERSION"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag dist/ShopAssistantStickerSetup.exe dist/ShopAssistantStickerUtility.exe dist/GettingStarted.txt --clobber
+          } else {
+            gh release create $tag dist/ShopAssistantStickerSetup.exe dist/ShopAssistantStickerUtility.exe dist/GettingStarted.txt --title "Sticker Utility $env:VERSION" --notes "Download ShopAssistantStickerSetup.exe and double-click it to install. See GettingStarted.txt."
+          }
+          exit $LASTEXITCODE
