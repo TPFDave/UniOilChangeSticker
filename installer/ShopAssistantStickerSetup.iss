@@ -6,7 +6,7 @@
 ; used, so it upgrades a PC set up the old way and keeps its settings.
 ;
 ; GitHub Actions builds it (.github/workflows/build.yml). By hand on Windows:
-;   iscc /DAppVersion=1.3.1 installer\ShopAssistantStickerSetup.iss
+;   iscc /DAppVersion=1.4.0 installer\ShopAssistantStickerSetup.iss
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -35,6 +35,7 @@ DisableReadyPage=yes
 UsePreviousAppDir=no
 CloseApplications=yes
 RestartApplications=no
+ChangesAssociations=yes
 SetupIconFile=..\source\app.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -65,6 +66,12 @@ Root: HKCU; Subkey: "Software\Classes\tpfsticker"; ValueType: string; ValueName:
 Root: HKCU; Subkey: "Software\Classes\tpfsticker"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\tpfsticker\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"
 Root: HKCU; Subkey: "Software\Classes\tpfsticker\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
+
+; Setup files (1.4.0): double-clicking "<shop> sticker setup.tpfsticker" imports it.
+Root: HKCU; Subkey: "Software\Classes\.tpfsticker"; ValueType: string; ValueName: ""; ValueData: "ShopAssistantStickerSetupFile"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\ShopAssistantStickerSetupFile"; ValueType: string; ValueName: ""; ValueData: "Sticker setup"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\ShopAssistantStickerSetupFile\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"
+Root: HKCU; Subkey: "Software\Classes\ShopAssistantStickerSetupFile\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Open the Sticker Utility now"; Flags: nowait postinstall skipifsilent

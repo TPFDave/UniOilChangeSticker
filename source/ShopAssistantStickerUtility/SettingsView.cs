@@ -210,7 +210,7 @@ internal sealed class SettingsView : UserControl
 
 	private string geometryInfo;
 
-	internal SettingsView(AppSettings settings, Action<AppSettings> save)
+	internal SettingsView(AppSettings settings, Action<AppSettings> save, Action exportSetup = null, Action importSetup = null)
 	{
 		this.save = save;
 		draft = settings.Draft();
@@ -234,6 +234,10 @@ internal sealed class SettingsView : UserControl
 		flowLayoutPanel.Controls.Add(BuildPrinter());
 		flowLayoutPanel.Controls.Add(shopCard = BuildShop());
 		flowLayoutPanel.Controls.Add(packageCard = BuildPackages(settings));
+		if (exportSetup != null && importSetup != null)
+		{
+			flowLayoutPanel.Controls.Add(BuildShare(exportSetup, importSetup));
+		}
 		scroll.Controls.Add(flowLayoutPanel);
 		tableLayoutPanel.Controls.Add(scroll, 0, 0);
 		tableLayoutPanel.Controls.Add(BuildEditor(), 1, 0);
@@ -529,6 +533,40 @@ internal sealed class SettingsView : UserControl
 		flowLayoutPanel3.Controls.AddRange(new Control[3] { logoPreview, button, clearLogo });
 		flowLayoutPanel.Controls.Add(flowLayoutPanel3);
 		flowLayoutPanel.Controls.Add(lockLogo);
+		return flowLayoutPanel;
+	}
+
+	// 1.4.0: the same stickers on every PC in the shop.
+	private FlowLayoutPanel BuildShare(Action exportSetup, Action importSetup)
+	{
+		FlowLayoutPanel flowLayoutPanel = Card("Same stickers on every PC");
+		flowLayoutPanel.Margin = new Padding(0, 14, 0, 14);
+		Label label = Theme.Label("Export saves this PC's saved settings as a setup file. Upload it in ShopAssistant under Tools, then click Load shop setup on the other PCs, or import the file here. Each PC keeps its own printer if the file's printer isn't installed on it.", 9);
+		label.ForeColor = Theme.Muted;
+		label.MaximumSize = new Size(308, 0);
+		label.AutoSize = true;
+		label.Margin = new Padding(0, 0, 0, 9);
+		flowLayoutPanel.Controls.Add(label);
+		FlowLayoutPanel row = new FlowLayoutPanel
+		{
+			AutoSize = true,
+			WrapContents = false,
+			Margin = new Padding(0, 0, 0, 6)
+		};
+		Button export = Theme.Button("Export setup file...");
+		export.Width = 150;
+		export.Click += delegate
+		{
+			exportSetup();
+		};
+		Button import = Theme.Button("Import setup file...");
+		import.Width = 150;
+		import.Click += delegate
+		{
+			importSetup();
+		};
+		row.Controls.AddRange(new Control[2] { export, import });
+		flowLayoutPanel.Controls.Add(row);
 		return flowLayoutPanel;
 	}
 

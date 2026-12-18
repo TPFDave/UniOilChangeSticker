@@ -569,7 +569,7 @@ internal sealed class MainWindow : Form
 			CloseStores();
 			if (settingsView == null)
 			{
-				settingsView = new SettingsView(settings, SaveSettings)
+				settingsView = new SettingsView(settings, SaveSettings, ExportSetup, delegate { ImportSetupFile(); })
 				{
 					Dock = DockStyle.Fill
 				};
@@ -760,6 +760,14 @@ internal sealed class MainWindow : Form
 			Show();
 			Activate();
 		}
+		if (text != null && text.StartsWith(SetupShare.FilePrefix, StringComparison.Ordinal))
+		{
+			if (!printing)
+			{
+				ImportSetupFile(text.Substring(SetupShare.FilePrefix.Length));
+			}
+			return;
+		}
 		StickerLink link = StickerLink.Parse(text);
 		if (link == null || link.Action == "open")
 		{
@@ -795,6 +803,9 @@ internal sealed class MainWindow : Form
 			break;
 		case "shop":
 			LinkShop(link);
+			break;
+		case "setup":
+			LinkSetup(link);
 			break;
 		default:
 			ShowPrint();
@@ -996,6 +1007,137 @@ internal sealed class MainWindow : Form
 		{
 			SetStatus("Could not save settings. " + ex2.Message, error: true);
 		}
+	}
+
+	// tpfsticker://setup?from=<ShopAssistant site>&shop=<id>&key=<key> from
+	// ShopAssistant's Tools page: downloads the shop's shared sticker setup.
+	private async void LinkSetup(StickerLink link)
+	{
+		ShowPrint();
+		Uri site = SetupShare.Site(link["from"]);
+		string shop = link["shop"];
+		string key = link["key"];
+		if (site == null || !SetupShare.ValidId(shop) || !SetupShare.ValidId(key))
+		{
+			SetStatus("This setup link didn't come from ShopAssistant, so nothing was changed.", error: true);
+			return;
+		}
+		SetStatus("Downloading the shop's sticker setup from ShopAssistant...");
+		AppSettings incoming;
+		printing = true;
+		try
+		{
+			string xml = await Task.Run(() => SetupShare.Download(site, shop, key));
+			incoming = SettingsStore.ReadSetup(xml);
+		}
+		catch (Exception ex)
+		{
+			SetStatus("Could not load the shop's sticker setup. " + ex.Message, error: true);
+			return;
+		}
+		finally
+		{
+			printing = false;
+		}
+		ImportSetup(incoming, "shared in ShopAssistant");
+	}
+
+	internal void ImportSetupFile(string file = null)
+	{
+		if (file == null)
+		{
+			using OpenFileDialog dialog = new OpenFileDialog
+			{
+				Title = "Import sticker setup",
+				Filter = "Sticker setup (*" + SetupShare.Extension + ")|*" + SetupShare.Extension + "|All files (*.*)|*.*",
+				InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads"
+			};
+			if (dialog.ShowDialog(this) != DialogResult.OK)
+			{
+				return;
+			}
+			file = dialog.FileName;
+		}
+		AppSettings incoming;
+		try
+		{
+			incoming = SettingsStore.ReadSetupFile(file);
+		}
+		catch (Exception ex)
+		{
+			ShowPrint();
+			SetStatus("Could not read " + Path.GetFileName(file) + ". " + ex.Message, error: true);
+			return;
+		}
+		ImportSetup(incoming, "in " + Path.GetFileName(file));
+	}
+
+	private void ImportSetup(AppSettings incoming, string source)
+	{
+		string question = SetupShare.Summary(incoming, source);
+		if (settingsView != null)
+		{
+			question += "\n\nChanges in Settings that you haven't saved will be discarded.";
+		}
+		if (MessageBox.Show(this, question, Program.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+		{
+			return;
+		}
+		AppSettings next = SetupShare.Adopt(settings, incoming, out bool keptPrinter);
+		try
+		{
+			store.Backup();
+			store.Save(next);
+		}
+		catch (Exception ex)
+		{
+			SetStatus("Could not save the sticker setup. " + ex.Message, error: true);
+			return;
+		}
+		settings = next;
+		if (settingsView != null)
+		{
+			settingsView.Dispose();
+			settingsView = null;
+		}
+		RefreshPrint();
+		ShowPrint();
+		if (string.IsNullOrEmpty(settings.PrinterName))
+		{
+			SetStatus("Sticker setup loaded. Choose this PC's printer in Settings before printing.", error: true);
+		}
+		else
+		{
+			SetStatus(keptPrinter ? "Sticker setup loaded. This PC kept its own printer." : "Sticker setup loaded.");
+		}
+	}
+
+	// Saves the saved settings as a setup file for the other PCs or ShopAssistant.
+	internal void ExportSetup()
+	{
+		using SaveFileDialog dialog = new SaveFileDialog
+		{
+			Title = "Export sticker setup",
+			Filter = "Sticker setup (*" + SetupShare.Extension + ")|*" + SetupShare.Extension,
+			DefaultExt = SetupShare.Extension.TrimStart('.'),
+			FileName = SetupShare.FileName(settings),
+			InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+			OverwritePrompt = true
+		};
+		if (dialog.ShowDialog(this) != DialogResult.OK)
+		{
+			return;
+		}
+		try
+		{
+			SettingsStore.WriteSetupFile(settings, dialog.FileName);
+		}
+		catch (Exception ex)
+		{
+			MessageBox.Show(this, "Could not save the setup file. " + ex.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+			return;
+		}
+		MessageBox.Show(this, "Saved " + Path.GetFileName(dialog.FileName) + ".\n\nTo use it on the other PCs, upload it in ShopAssistant under Tools → Same stickers on every PC, then click Load shop setup on each PC. You can also copy the file to a PC and double-click it.", Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
 	}
 
 	private static byte[] DownloadLogo(string url)
